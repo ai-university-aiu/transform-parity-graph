@@ -1,0 +1,166 @@
+7_Demonstration_v1.txt
+Repository: transform-parity-graph - Version 1 - 2026-12-23
+
+DEMONSTRATION OF TRANSFORM PARITY GRAPH
+
+This file is a plan for how the finished tool will be shown, and everything below is planned and none of it is done.
+
+A demonstration answers the plain question of what the tool can do, and it must be honest and reproducible, which means a skeptic can run it again and get the same result.
+
+PLAIN WORDS USED IN THIS FILE
+
+• A transformation is any step that turns raw data into the numbers a model uses.
+
+• Training-serving skew means a model was trained on data prepared one way and is answering requests on data prepared another way.
+
+• A manifest is the input file that describes the pipelines to compare, and a graph file is the tool's JSON output.
+
+• A shadow evaluation runs two transformations on the same sample rows and compares the numbers.
+
+• Continuous integration (CI) is the set of automatic checks that run whenever code changes.
+
+THE SHAPE OF THE DEMONSTRATION
+
+• The demonstration is a Proof of Concept, which is a small build that proves a doubted capability is real, here the capability to catch a planted duplicate before promotion.
+
+• It is followed by a Minimum Viable Product walk-through, which shows the smallest complete path from manifest to verdict.
+
+• Both are planned, and neither has been run.
+
+THE SAMPLE PROJECT
+
+• A small made-up pipeline computes an age feature and an income feature for a churn model, which predicts whether a customer will leave.
+
+• The training side scales income to a standard score using the sample standard deviation divisor, which divides by the count minus one.
+
+• The serving side scales income using the population divisor, which divides by the count.
+
+• A third node bucketizes age in the same way on both sides and is the clean case.
+
+• The manifest lists the training node as owned by a data team and the serving node as owned by a platform team.
+
+SCENARIO ORDINARY COMPUTER
+
+• Planned input: the sample manifest, a small sample data file, and no cloud account.
+
+• Planned commands: build the graph, then check it with --strict, then render a DOT drawing.
+
+• Expected output in words: the age duplicate passes by static equality, the income duplicate fails by shadow evaluation, and the exit code is one.
+
+• Expected report content: a numeric_mismatch finding that names both nodes and both owners and gives the maximum observed difference.
+
+• Success check: the finding appears, the exit code is one, and the DOT drawing shows the income edge dashed and the age edge solid.
+
+SCENARIO GOOGLE CLOUD PLATFORM
+
+• Planned input: the same manifest and sample data stored at gs:// locations.
+
+• Planned run: the check runs from a Google Cloud Build step, with the secret read from Google Secret Manager.
+
+• Expected output in words: identical graph and report bytes to the ordinary computer run.
+
+• Success check: the output digests match, the exit code is one, and the SARIF file loads in a code review view.
+
+SCENARIO AMAZON WEB SERVICES
+
+• Planned input: the same files stored at s3:// locations.
+
+• Planned run: the check runs from an AWS CodeBuild step, with the secret read from AWS Secrets Manager.
+
+• Expected output in words: identical graph and report bytes.
+
+• Success check: the output digests match and the exit code is one.
+
+SCENARIO MICROSOFT AZURE
+
+• Planned input: the same files stored at abfss:// locations.
+
+• Planned run: the check runs from an Azure Pipelines step, with the secret read from Azure Key Vault.
+
+• Expected output in words: identical graph and report bytes.
+
+• Success check: the output digests match and the exit code is one.
+
+SCENARIO THE FIX AND THE WAIVER
+
+• Planned change: the serving side is changed to use the same divisor, and the check is run again.
+
+• Expected output in words: the income duplicate now passes, and the exit code is zero.
+
+• Planned variation: instead of fixing, a waiver with an owner, a reason, and an end date is added.
+
+• Expected output in words: the check passes with the waiver listed, and the waiver_audit command shows it expiring soon.
+
+• Planned variation: the waiver end date is moved into the past, and the expected result is exit code one with an expired_waiver finding.
+
+SCENARIO A PULL REQUEST COMPARISON
+
+• Planned input: a base graph from the main branch and a head graph from a proposed change.
+
+• Planned command: diff with the markdown format.
+
+• Expected output in words: a short summary that lists the changed node, the new finding, and a regression flag.
+
+• Success check: the summary is short enough to paste into a pull request comment and the exit code is one.
+
+SCENARIO FAIL CLOSED
+
+• Planned input: a manifest with a node that uses an opaque user-defined function.
+
+• Expected output in words: without --strict a warning, and with --strict an error and exit code one.
+
+• Success check: the finding says why the node could not be compared and how to describe it so it can be.
+
+SCENARIO THE REST INTERFACE AND A LIBRARY
+
+• Planned run: the serve command starts, and a small Python script posts the graph to the check endpoint.
+
+• Planned run: the same script calls the thin Python library, which wraps the program.
+
+• Success check: both return the same report as the command line, byte for byte.
+
+SAMPLE INPUTS AND EXPECTED OUTPUTS IN WORDS
+
+• The sample manifest is a manifest with four nodes across the batch, input pipeline, model, and serving tiers.
+
+• The sample data file is a file with a few hundred rows of ages and incomes.
+
+• The expected graph file is a graph file with four nodes, the edges between them, and a specification hash for each node.
+
+• The expected check report is a report with one error finding and the exit code one.
+
+HOW THE DEMONSTRATION WILL BE JUDGED AGAINST THE SUCCESS MEASURES
+
+• The planted duplicate is caught on all four platform types, which tests the planted-duplicate success measure of The Definition.
+
+• The output digests match on all four platform types, which tests the matching-output success measure.
+
+• A timed walk-through by a new user reaches a verdict in under ten minutes, which tests the onboarding success measure.
+
+• The results will be reported honestly, and a miss will be written down as a miss.
+
+LIMITS TO STATE
+
+• The demonstration uses a small made-up pipeline and does not show behavior on a large real pipeline.
+
+• Shadow evaluation covers only the operations in the catalog.
+
+• The tool compares recipes and does not watch live data.
+
+THE STORY TOLD TO THE WORLD
+
+• The headline is that the same feature should never be computed two different ways without somebody knowing.
+
+• The short story is that teams duplicate transformations by accident, the copies drift apart, and models quietly get worse.
+
+• The tool draws one map, finds the copies, and proves that they agree or says exactly where they do not.
+
+• It works on a laptop with no cloud account and works the same on three clouds.
+
+• It is open source and anyone can read its decisions in its reports.
+
+• The story will be told in a scientific paper, a short screen recording of the scenarios, and the repository front page.
+
+DEMONSTRATION CHANGE LOG
+
+• 2026-12-23: Version one, a plan written before the tool exists.

@@ -1,0 +1,400 @@
+3_Pseudocode_v1.txt
+Repository: transform-parity-graph - Version 1 - 2026-12-23
+
+PSEUDOCODE OF TRANSFORM PARITY GRAPH
+
+This file is written in English Readable Code (ERC), which is a structured form of plain English in which every sentence can be mechanically translated into program code, and as a stand-alone ERC specification it carries no Purpose clauses, each function name begins with the name of its module, and every variable name is lowercase snake_case of whole words.
+
+A hash is a short fingerprint of content, a tier is one of the five places a transformation can live, a canonical output is the agreed name of a produced column, and a waiver is a written permission to allow one known duplicate.
+
+A directed acyclic graph (DAG) is a set of boxes joined by one-way arrows that never loop back, and a sample row is one row of example input data.
+
+SHARED CONSTANTS
+
+Create a number variable called minimum_sample_count with initial value one hundred.
+
+Create a number variable called maximum_waiver_days with initial value ninety.
+
+MANIFEST READER READ MANIFEST
+
+Define a function called manifest_reader_read_manifest that performs the following operations:
+
+Call the function storage_adapter_read_bytes with parameters manifest_location.
+
+Call the function schema_registry_validate with parameters the parsed document and the manifest schema.
+
+If validation reports any problem, then perform the following actions:
+
+Return a schema error naming the field path of the first problem to the calling function.
+
+End the conditional block.
+
+Create a list variable called comment_waivers with initial value every comment line that begins with transform_parity_graph:allow_duplicate, read as owner and expires_at values.
+
+Return the manifest, comment_waivers, and manifest_digest to the calling function.
+
+End the function definition.
+
+GRAPH BUILDER BUILD GRAPH
+
+Define a function called graph_builder_build_graph that performs the following operations:
+
+Create a list variable called node_list with initial value the nodes declared in the manifest.
+
+For each import_declaration in the imports of the manifest, perform the following operations:
+
+Call the function importer_registry_import_nodes with parameters the importer name and the location.
+
+Add every returned node to the end of node_list.
+
+End the loop.
+
+For each node in node_list, perform the following operations:
+
+Call the function opaque_function_mark_unknown with parameters node.
+
+Call the function canonical_form_compute_specification_hash with parameters node.
+
+End the loop.
+
+Call the function graph_builder_link_edges with parameters node_list.
+
+Call the function graph_builder_detect_cycle with parameters the edges.
+
+Return the transform graph to the calling function.
+
+End the function definition.
+
+OPAQUE FUNCTION MARK UNKNOWN
+
+Define a function called opaque_function_mark_unknown that performs the following operations:
+
+If the operation_graph of the node is empty, then perform the following actions:
+
+Set the frozen_state of the node to unknown.
+
+End the conditional block.
+
+For each step in the operation_graph of the node, perform the following operations:
+
+If the operation_type of the step is not in the operation catalog, then perform the following actions:
+
+Set the frozen_state of the node to unknown.
+
+End the conditional block.
+
+End the loop.
+
+End the function definition.
+
+CANONICAL FORM COMPUTE SPECIFICATION HASH
+
+Define a function called canonical_form_compute_specification_hash that performs the following operations:
+
+Create a list variable called normalized_steps with initial value empty list.
+
+For each step in the operation_graph of the node, perform the following operations:
+
+Create a list variable called normalized_inputs with initial value the positions of the referenced steps in place of their names.
+
+If the operation_type of the step is commutative, then perform the following actions:
+
+Sort normalized_inputs using merge sort algorithm in ascending order.
+
+End the conditional block.
+
+Add the operation_type, normalized_inputs, and the normalized parameters to the end of normalized_steps.
+
+End the loop.
+
+Hash normalized_steps written as sorted-key JSON using SHA-256 algorithm.
+
+Return the lowercase hexadecimal digest to the calling function.
+
+End the function definition.
+
+CROSS TIER OWNERSHIP FIND CONFLICTS
+
+Define a function called cross_tier_ownership_find_conflicts that performs the following operations:
+
+Create a list variable called conflict_list with initial value empty list.
+
+For each group of nodes that share one canonical_identifier among their outputs, perform the following operations:
+
+Create a list variable called tier_list with initial value the distinct tiers of the nodes in the group.
+
+If tier_list holds more than one tier, then perform the following actions:
+
+If no exports_to edge links the nodes of the group, then perform the following actions:
+
+Add an undeclared_shared_output finding with severity error to the end of conflict_list.
+
+End the conditional block.
+
+End the conditional block.
+
+End the loop.
+
+Return conflict_list to the calling function.
+
+End the function definition.
+
+EQUIVALENCE RESOLUTION RESOLVE PAIR
+
+Define a function called equivalence_resolution_resolve_pair that performs the following operations:
+
+If either node has frozen_state unknown, then perform the following actions:
+
+Return an assertion with status fail naming the opaque node to the calling function.
+
+End the conditional block.
+
+If the specification_hash of the first node is equal to the specification_hash of the second node, then perform the following actions:
+
+Return an assertion with evaluation_mode static_intermediate_representation and status pass to the calling function.
+
+End the conditional block.
+
+Call the function equivalence_resolution_shadow_evaluate with parameters both nodes, the sample rows, and the tolerance.
+
+Return that assertion to the calling function.
+
+End the function definition.
+
+EQUIVALENCE RESOLUTION SHADOW EVALUATE
+
+Define a function called equivalence_resolution_shadow_evaluate that performs the following operations:
+
+Create a list variable called unsupported_types with initial value the operation types of both nodes that are not in the operation catalog.
+
+If unsupported_types is not empty, then perform the following actions:
+
+Return an assertion with status warning and unsupported_types as evidence to the calling function.
+
+End the conditional block.
+
+If the number of sample rows is less than minimum_sample_count, then perform the following actions:
+
+Return an assertion with status warning and the finding insufficient_sample to the calling function.
+
+End the conditional block.
+
+Create a number variable called maximum_observed_difference with initial value zero.
+
+For each row in the sample rows, perform the following operations:
+
+Call the function operation_catalog_evaluate_node with parameters each node and row.
+
+For each pair of output values, perform the following operations:
+
+Create a number variable called gap with initial value the absolute value of the difference of the two values.
+
+Create a number variable called allowed with initial value the sum of the absolute tolerance and the product of the relative tolerance and the absolute second value.
+
+If gap is greater than allowed and gap is greater than maximum_observed_difference, then perform the following actions:
+
+Set maximum_observed_difference to gap.
+
+End the conditional block.
+
+End the loop.
+
+End the loop.
+
+If maximum_observed_difference is equal to zero, then perform the following actions:
+
+Return an assertion with status pass and the evidence to the calling function.
+
+End the conditional block.
+
+Return an assertion with status fail and the evidence to the calling function.
+
+End the function definition.
+
+WAIVER REGISTRY FIND VALID WAIVER
+
+Define a function called waiver_registry_find_valid_waiver that performs the following operations:
+
+For each waiver that covers the node pair, perform the following operations:
+
+If the owner or the reason or the expires_at of the waiver is empty, then perform the following actions:
+
+Add a waiver_incomplete finding to the end of the findings.
+
+Skip to the next iteration of the loop.
+
+End the conditional block.
+
+If expires_at is less than or equal to the current date and time, then perform the following actions:
+
+Add an expired_waiver finding with severity error to the end of the findings.
+
+Skip to the next iteration of the loop.
+
+End the conditional block.
+
+If the days from now until expires_at are greater than maximum_waiver_days, then perform the following actions:
+
+Add a waiver_too_long finding to the end of the findings.
+
+Skip to the next iteration of the loop.
+
+End the conditional block.
+
+Return the waiver to the calling function.
+
+End the loop.
+
+Return no waiver to the calling function.
+
+End the function definition.
+
+PROMOTION VERDICT DECIDE
+
+Define a function called promotion_verdict_decide that performs the following operations:
+
+Create a list variable called unverified_duplicates with initial value empty list.
+
+For each candidate_pair in the duplicate pairs of the graph, perform the following operations:
+
+If one node of the pair is in batch_extract_transform_load or tensorflow_input_pipeline and the other is in serving_graph, then perform the following actions:
+
+Call the function promotion_verdict_is_verified with parameters candidate_pair.
+
+If the result is not true, then perform the following actions:
+
+Add an unverified_duplicate finding with severity error to the end of unverified_duplicates.
+
+End the conditional block.
+
+End the conditional block.
+
+End the loop.
+
+If unverified_duplicates is not empty, then perform the following actions:
+
+Return the verdict fail and unverified_duplicates to the calling function.
+
+End the conditional block.
+
+Return the verdict pass to the calling function.
+
+End the function definition.
+
+PROMOTION VERDICT IS VERIFIED
+
+Define a function called promotion_verdict_is_verified that performs the following operations:
+
+If an assertion for the pair has status pass or an exports_to edge links the pair, then perform the following actions:
+
+Return true to the calling function.
+
+End the conditional block.
+
+Call the function waiver_registry_find_valid_waiver with parameters the pair.
+
+If a waiver is returned, then perform the following actions:
+
+Return true to the calling function.
+
+End the conditional block.
+
+Return false to the calling function.
+
+End the function definition.
+
+COMMAND LINE RUN CHECK
+
+Define a function called command_line_run_check that performs the following operations:
+
+Call the function schema_registry_validate with parameters the graph and the transform graph schema.
+
+If validation fails, then perform the following actions:
+
+Return exit code two to the calling function.
+
+End the conditional block.
+
+Create a list variable called finding_list with initial value the result of cross_tier_ownership_find_conflicts on the graph.
+
+Call the function equivalence_resolution_resolve_pair with parameters each duplicate pair in the graph.
+
+If strict is true, then perform the following actions:
+
+Add an opaque_user_defined_function error finding for every node whose frozen_state is unknown to the end of finding_list.
+
+Raise every insufficient_sample warning to severity error.
+
+End the conditional block.
+
+Add every finding from promotion_verdict_decide to the end of finding_list.
+
+Call the function report_writer_write_report with parameters finding_list and the requested outputs.
+
+If finding_list holds any error finding, then perform the following actions:
+
+Return exit code one to the calling function.
+
+End the conditional block.
+
+Return exit code zero to the calling function.
+
+End the function definition.
+
+COMMAND LINE RUN DIFF
+
+Define a function called command_line_run_diff that performs the following operations:
+
+Create a list variable called node_differences with initial value the added, removed, and changed nodes found by comparing node_identifier and specification_hash.
+
+Run the check on both graphs and keep the finding lists.
+
+If the head has an error finding whose finding_identifier is absent from the base, then perform the following actions:
+
+Return the difference report with regression true and exit code one to the calling function.
+
+End the conditional block.
+
+Return the difference report with regression false and exit code zero to the calling function.
+
+End the function definition.
+
+REPORT WRITER WRITE REPORT
+
+Define a function called report_writer_write_report that performs the following operations:
+
+For each finding in finding_list, perform the following operations:
+
+Add a SARIF result with the rule, the level for the severity, the message, file_location, and line_number to the end of result_list.
+
+End the loop.
+
+Return the JSON report, the SARIF document holding result_list, and the DOT drawing to the calling function.
+
+End the function definition.
+
+GRAPH BUILDER DETECT CYCLE
+
+Define a function called graph_builder_detect_cycle that performs the following operations:
+
+Create a list variable called ready_nodes with initial value the nodes that have no incoming edge.
+
+Create a number variable called visited_count with initial value zero.
+
+While ready_nodes is not empty, repeat the following steps:
+
+Remove the item at position zero from ready_nodes.
+
+Set visited_count to the sum of visited_count and one.
+
+Remove each edge leaving that node, and add each target left with no incoming edge to the end of ready_nodes.
+
+End the loop.
+
+If visited_count is not equal to the total number of nodes, then perform the following actions:
+
+Return a cycle_detected error to the calling function.
+
+End the conditional block.
+
+End the function definition.

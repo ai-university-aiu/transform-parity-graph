@@ -1,0 +1,142 @@
+1_Definition_v1.txt
+Repository: transform-parity-graph - Version 1 - 2026-12-23
+
+DEFINITION OF TRANSFORM PARITY GRAPH
+
+This file acts as the Vision Document, which is the short page that states what the tool is, what it is not, and why it deserves to exist.
+
+THE ONE-SENTENCE ESSENCE
+
+Transform Parity Graph draws one map of every place a machine learning pipeline changes data, and proves that places doing the same job give the same answer, before a model is trained or promoted.
+
+WHAT IT IS
+
+• Transform Parity Graph is a program that reads descriptions of data pipelines and builds one directed acyclic graph (DAG) from them, which is a drawing made of boxes joined by one-way arrows that never loop back.
+
+• Each box in the graph is a transformation, which is any step that turns raw data into the numbers a model uses, such as scaling a column or turning words into whole numbers.
+
+• The boxes come from five tiers, which are the five places a transformation can live: batch extract-transform-load (ETL) jobs, streaming ETL jobs, TensorFlow input pipelines, model graphs, and serving graphs.
+
+• ETL means the work of pulling data out of a source, reshaping it, and loading it somewhere else, and a serving graph is the part of a model that answers live requests.
+
+• The program finds places where two boxes in different tiers write the same result, and it checks that the two are either merged into one or give numerically equivalent answers.
+
+• The program gives a verdict that a continuous integration (CI) system can act on, where CI means the automatic checks that run every time someone proposes a change to code.
+
+WHAT IT IS NOT
+
+• It is not a job runner, so it never executes a distributed ETL job.
+
+• It is not a prediction server, so it never answers live prediction requests.
+
+• It is not a statistics monitor, so it does not watch live data for drift over time.
+
+• It is not a catalog of approved recipes, a ledger of history, or a verifier of exported model files, because those are separate concerns outside this tool.
+
+• It is not a code scanner that guesses what source code means, so a step it cannot see inside is treated as unknown and never as safe.
+
+• It is not tied to any one cloud or to any one machine learning library.
+
+GUIDING PRINCIPLES
+
+• Fail closed, meaning that when the tool cannot tell whether two transformations agree, it says so and, in strict mode, refuses to pass them.
+
+• Same input and same answer, meaning the same manifest and data sample must give byte-identical output on every platform, because a parity tool that disagrees with itself is worthless.
+
+• Open formats only, meaning everything the tool writes uses JavaScript Object Notation (JSON), the DOT graph language, Markdown, or the Static Analysis Results Interchange Format (SARIF), so any other program or person can read it.
+
+• One core and many doors, meaning a single Rust program holds all the decision logic, and every other language reaches it through a thin wrapper.
+
+• Standing alone, meaning the tool runs with no cloud account and no other tool installed, and each cloud is an add-on that is never required.
+
+• Every exception expires, because a waiver, which is a written permission to allow one known duplicate, must name an owner and an end date.
+
+• Show the reason, meaning every finding points to the exact boxes and the exact rule that produced it.
+
+WHO USES IT AND THE PROBLEM IT SOLVES
+
+• The first audience is a machine learning engineer who changes a feature pipeline and wants to know before merging whether the training path and the serving path still agree.
+
+• The second audience is a platform or release engineer who owns the promotion gate that decides whether a model may move to production.
+
+• The third audience is a reviewer or auditor who needs a readable record of which team owns which transformation.
+
+The problem is called training-serving skew, which means that the data a model saw while learning was prepared differently from the data it sees when answering real requests.
+
+Skew often begins quietly when the same feature is computed twice, once in a training pipeline and once in a serving graph, and the two copies drift apart through a rounding rule, a default value, or a changed constant.
+
+Nobody notices, because each copy passes its own tests, and the model simply becomes less accurate in production.
+
+Transform Parity Graph attacks the cause rather than the symptom, by finding the duplicate before it ships.
+
+SUCCESS MEASURES
+
+• A deliberately planted duplicate between a training pipeline and a serving graph is caught, and the tool exits with the parity violation code, in a test run on each of the four platform types: open source software on the user's own machine, Google Cloud Platform, Amazon Web Services, and Microsoft Azure.
+
+• For the same manifest and sample data, the graph file and the check report are byte-for-byte identical on all four platform types.
+
+• A new user who has never seen the tool can install it, build a graph from the sample manifest, and read a verdict in under ten minutes.
+
+THE BOLD DEFINING DECISIONS
+
+• The core metaphor is a single graph with parity edges, rather than a pile of pairwise comparisons, because a graph shows ownership and duplication at once.
+
+◦ The rejected alternative was a flat list of rule violations, which hides how one duplicate relates to the others.
+
+• Unknown means unsafe under strict mode, rather than unknown means ignore.
+
+◦ The rejected alternative was a lenient default, which would let opaque user-defined functions slip through unseen.
+
+• The tool reads exported descriptions of pipelines and never runs them.
+
+◦ The rejected alternative was running the real jobs to compare outputs, which is slow, costly, and would make the tool depend on each platform.
+
+• The core language is Rust, decided by the Owner on 2026-12-23.
+
+◦ The rejected alternatives were Go, Python, and PrologAI.
+
+• Equivalence is judged in two ways together: by comparing the structure of two transformations, and by running both on a small sample and comparing numbers within a tolerance.
+
+◦ The rejected alternative was structure alone, which misses cases where two different-looking recipes give the same numbers.
+
+THE CONCEPTUAL OWNER
+
+• The conceptual owner is the Owner named in The Constitution of the Six Primitives, who guards the concept through every later phase.
+
+HOW THE TOOL STANDS ALONE
+
+• Transform Parity Graph shares no code library with any of the other five tools of the six.
+
+• Any idea that is common to several tools is written again, separately, inside this repository.
+
+• The only things it exchanges with the outside world are open files, so another tool may supply a hash manifest as a plain JSON file, but nothing in this tool requires one.
+
+WICKED-PROBLEM NOTE
+
+• A wicked problem is a messy problem that cannot be fully described until someone starts solving it, and this problem has that nature.
+
+• We expect the list of supported transformation types, the tolerance defaults, and the importer coverage to change as real pipelines are tried.
+
+• For that reason the concept is held firmly but the details are expected to move through the Refinement phase.
+
+DEFINITION REFLECTION
+
+• This concept was chosen over a neighboring one, a generic data validator, because a validator checks data after the fact while this tool checks the recipes before they run.
+
+• The bet is that most training-serving skew can be found by comparing recipes, and that a small sample run settles the doubtful cases.
+
+• The concept would be proven wrong if, in realistic pipelines, most real skew turned out to hide in data values that no recipe comparison could reveal.
+
+• The tool deliberately refuses to build a runtime monitor, a catalog, a history ledger, and an exported-model verifier.
+
+THE VISION
+
+Picture a release engineer who opens a pull request, which is a proposal to merge changed code, and sees one short comment that says all duplicated transformations across training and serving are either merged or numerically equal.
+
+Picture the same engineer, on another day, seeing a failed check that names the two exact boxes, the two teams that own them, and the one constant that differs.
+
+That small, trusted signal is the vision, and it is what lets teams change pipelines quickly without fearing silent skew.
+
+DEFINITION CHANGE LOG
+
+• 2026-12-23: Version one, which is the first version of the Definition, written before any other phase document, and no earlier version exists.
