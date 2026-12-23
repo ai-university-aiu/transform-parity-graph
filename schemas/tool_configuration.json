@@ -1,0 +1,47 @@
+{
+  "$defs": {
+    "tolerance": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_difference": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "relative_difference": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "absolute_difference",
+        "relative_difference"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "default_tolerances": {
+      "additionalProperties": {
+        "$ref": "#/$defs/tolerance"
+      },
+      "type": "object"
+    },
+    "maximum_input_bytes": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "maximum_waiver_days": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "minimum_sample_count": {
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [],
+  "title": "ToolConfiguration",
+  "type": "object"
+}

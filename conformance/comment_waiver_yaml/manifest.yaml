@@ -1,0 +1,19 @@
+manifest_version: "1"
+pipeline_name: comment_waiver_yaml
+# transform_parity_graph:allow_duplicate first=training_income_scaler second=serving_income_scaler owner=platform_team expires_at=2027-02-01T00:00:00Z reason=The_serving_divisor_is_being_migrated
+nodes:
+  - node_identifier: training_income_scaler
+    owner: data_team
+    tier: tensorflow_input_pipeline
+    inputs: [{canonical_identifier: income, data_type: float64}]
+    outputs: [{canonical_identifier: income_scaled, data_type: float64}]
+    operation_graph:
+      - {step_identifier: income_scaled, operation_type: scale_to_z_score, input_references: [income], parameters: {divisor: sample}}
+  - node_identifier: serving_income_scaler
+    owner: platform_team
+    tier: serving_graph
+    inputs: [{canonical_identifier: income, data_type: float64}]
+    outputs: [{canonical_identifier: income_scaled, data_type: float64}]
+    operation_graph:
+      - {step_identifier: income_scaled, operation_type: scale_to_z_score, input_references: [income], parameters: {divisor: population}}
+sample_data: {location: conformance/comment_waiver_yaml/sample.csv, format: csv, row_limit: 0, random_seed: 7}

@@ -1,0 +1,34 @@
+{
+  "assertions": [
+    {
+      "assertion_identifier": "assertion:income_root:serving_root:training_root",
+      "canonical_identifier": "income_root",
+      "evaluation_mode": "shadow_evaluation",
+      "evidence": {
+        "maximum_observed_difference": 3.844888851745054e-10,
+        "random_seed": 7,
+        "sample_count": 200,
+        "unsupported_operation_types": []
+      },
+      "first_node_identifier": "serving_root",
+      "second_node_identifier": "training_root",
+      "status": "pass",
+      "tolerance": {
+        "absolute_difference": 1e-12,
+        "relative_difference": 1e-9
+      }
+    }
+  ],
+  "counts": {
+    "error_count": 0,
+    "note_count": 0,
+    "warning_count": 0
+  },
+  "exit_code": 0,
+  "findings": [],
+  "graph_digest": "ee8f62d6e663affe8c7c43ff3c364470d2b3261f0ca34dabbad5809422b046ee",
+  "schema_version": "1.0.0",
+  "strict": false,
+  "verdict": "pass",
+  "waivers_used": []
+}

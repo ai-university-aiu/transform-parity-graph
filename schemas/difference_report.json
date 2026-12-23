@@ -1,0 +1,138 @@
+{
+  "$defs": {
+    "changed_node": {
+      "additionalProperties": false,
+      "properties": {
+        "changed_fields": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "node_identifier": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "changed_fields",
+        "node_identifier"
+      ],
+      "type": "object"
+    },
+    "finding": {
+      "additionalProperties": false,
+      "properties": {
+        "canonical_identifier": {
+          "type": "string"
+        },
+        "finding_identifier": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "node_identifiers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rule": {
+          "enum": [
+            "undeclared_shared_output",
+            "unverified_duplicate",
+            "numeric_mismatch",
+            "opaque_user_defined_function",
+            "expired_waiver",
+            "waiver_incomplete",
+            "waiver_too_long",
+            "dangling_edge",
+            "cycle_detected",
+            "insufficient_sample"
+          ],
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "note"
+          ],
+          "type": "string"
+        },
+        "waived": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "canonical_identifier",
+        "finding_identifier",
+        "message",
+        "node_identifiers",
+        "rule",
+        "severity",
+        "waived"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "added_nodes": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "base_digest": {
+      "type": "string"
+    },
+    "changed_nodes": {
+      "items": {
+        "$ref": "#/$defs/changed_node"
+      },
+      "type": "array"
+    },
+    "head_digest": {
+      "type": "string"
+    },
+    "new_findings": {
+      "items": {
+        "$ref": "#/$defs/finding"
+      },
+      "type": "array"
+    },
+    "regression": {
+      "type": "boolean"
+    },
+    "removed_nodes": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "resolved_findings": {
+      "items": {
+        "$ref": "#/$defs/finding"
+      },
+      "type": "array"
+    },
+    "schema_version": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "added_nodes",
+    "base_digest",
+    "changed_nodes",
+    "head_digest",
+    "new_findings",
+    "regression",
+    "removed_nodes",
+    "resolved_findings",
+    "schema_version"
+  ],
+  "title": "DifferenceReport",
+  "type": "object"
+}

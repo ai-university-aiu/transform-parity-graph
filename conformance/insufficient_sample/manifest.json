@@ -1,0 +1,70 @@
+{
+  "manifest_version": "1",
+  "nodes": [
+    {
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64"
+        }
+      ],
+      "node_identifier": "training_income_scaler",
+      "operation_graph": [
+        {
+          "input_references": [
+            "income"
+          ],
+          "operation_type": "scale_to_z_score",
+          "parameters": {
+            "divisor": "sample"
+          },
+          "step_identifier": "income_scaled"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "income_scaled",
+          "data_type": "float64"
+        }
+      ],
+      "owner": "data_team",
+      "tier": "tensorflow_input_pipeline"
+    },
+    {
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64"
+        }
+      ],
+      "node_identifier": "serving_income_scaler",
+      "operation_graph": [
+        {
+          "input_references": [
+            "income"
+          ],
+          "operation_type": "scale_to_z_score",
+          "parameters": {
+            "divisor": "population"
+          },
+          "step_identifier": "income_scaled"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "income_scaled",
+          "data_type": "float64"
+        }
+      ],
+      "owner": "platform_team",
+      "tier": "serving_graph"
+    }
+  ],
+  "pipeline_name": "insufficient_sample",
+  "sample_data": {
+    "format": "csv",
+    "location": "conformance/insufficient_sample/sample.csv",
+    "random_seed": 7,
+    "row_limit": 0
+  }
+}

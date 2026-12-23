@@ -1,0 +1,1 @@
+A YAML manifest whose waiver is written as a comment directive instead of a waivers list; the waiver is honored and the exit code is zero.

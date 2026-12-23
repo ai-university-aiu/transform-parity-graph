@@ -1,0 +1,81 @@
+{
+  "manifest_version": "1",
+  "nodes": [
+    {
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64"
+        }
+      ],
+      "node_identifier": "training_income_scaler",
+      "operation_graph": [
+        {
+          "input_references": [
+            "income"
+          ],
+          "operation_type": "scale_to_z_score",
+          "parameters": {
+            "divisor": "sample"
+          },
+          "step_identifier": "income_scaled"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "income_scaled",
+          "data_type": "float64"
+        }
+      ],
+      "owner": "data_team",
+      "tier": "tensorflow_input_pipeline"
+    },
+    {
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64"
+        }
+      ],
+      "node_identifier": "serving_income_scaler",
+      "operation_graph": [
+        {
+          "input_references": [
+            "income"
+          ],
+          "operation_type": "scale_to_z_score",
+          "parameters": {
+            "divisor": "population"
+          },
+          "step_identifier": "income_scaled"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "income_scaled",
+          "data_type": "float64"
+        }
+      ],
+      "owner": "platform_team",
+      "tier": "serving_graph"
+    }
+  ],
+  "pipeline_name": "expired_waiver",
+  "sample_data": {
+    "format": "csv",
+    "location": "conformance/expired_waiver/sample.csv",
+    "random_seed": 7,
+    "row_limit": 0
+  },
+  "waivers": [
+    {
+      "expires_at": "2026-01-01T00:00:00Z",
+      "first_node_identifier": "serving_income_scaler",
+      "kind": "allow_duplicate",
+      "owner": "platform_team",
+      "reason": "The serving divisor is being migrated",
+      "second_node_identifier": "training_income_scaler",
+      "waiver_identifier": "accept_income_divisor"
+    }
+  ]
+}

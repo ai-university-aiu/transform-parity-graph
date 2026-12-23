@@ -1,0 +1,27 @@
+{
+  "assertions": [],
+  "counts": {
+    "error_count": 0,
+    "note_count": 0,
+    "warning_count": 1
+  },
+  "exit_code": 0,
+  "findings": [
+    {
+      "canonical_identifier": "",
+      "finding_identifier": "opaque_user_defined_function:legacy_user_function:",
+      "message": "node legacy_user_function (owner platform_team) cannot be seen inside, so it was not compared; describe its steps with operations from the operation catalog so it can be checked",
+      "node_identifiers": [
+        "legacy_user_function"
+      ],
+      "rule": "opaque_user_defined_function",
+      "severity": "warning",
+      "waived": false
+    }
+  ],
+  "graph_digest": "428b41c9748b581cbc9e2fef45bd2e92f467cb3f856edfe346ee0d80d235d45e",
+  "schema_version": "1.0.0",
+  "strict": false,
+  "verdict": "pass",
+  "waivers_used": []
+}

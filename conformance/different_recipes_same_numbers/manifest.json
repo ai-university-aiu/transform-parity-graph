@@ -1,0 +1,71 @@
+{
+  "manifest_version": "1",
+  "nodes": [
+    {
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64"
+        }
+      ],
+      "node_identifier": "training_income_clip",
+      "operation_graph": [
+        {
+          "input_references": [
+            "income"
+          ],
+          "operation_type": "clip",
+          "parameters": {
+            "maximum": 1000000000,
+            "minimum": 0
+          },
+          "step_identifier": "income_clean"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "income_clean",
+          "data_type": "float64"
+        }
+      ],
+      "owner": "data_team",
+      "tier": "tensorflow_input_pipeline"
+    },
+    {
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64"
+        }
+      ],
+      "node_identifier": "serving_income_fill",
+      "operation_graph": [
+        {
+          "input_references": [
+            "income"
+          ],
+          "operation_type": "fill_missing",
+          "parameters": {
+            "value": 0
+          },
+          "step_identifier": "income_clean"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "income_clean",
+          "data_type": "float64"
+        }
+      ],
+      "owner": "platform_team",
+      "tier": "serving_graph"
+    }
+  ],
+  "pipeline_name": "different_recipes_same_numbers",
+  "sample_data": {
+    "format": "csv",
+    "location": "conformance/different_recipes_same_numbers/sample.csv",
+    "random_seed": 7,
+    "row_limit": 0
+  }
+}

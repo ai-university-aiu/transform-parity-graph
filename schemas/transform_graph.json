@@ -1,0 +1,407 @@
+{
+  "$defs": {
+    "canonical_output": {
+      "additionalProperties": false,
+      "properties": {
+        "canonical_identifier": {
+          "type": "string"
+        },
+        "data_type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "canonical_identifier",
+        "data_type"
+      ],
+      "type": "object"
+    },
+    "column_reference": {
+      "additionalProperties": false,
+      "properties": {
+        "canonical_identifier": {
+          "type": "string"
+        },
+        "data_type": {
+          "type": "string"
+        },
+        "shape": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "canonical_identifier",
+        "data_type"
+      ],
+      "type": "object"
+    },
+    "evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "maximum_observed_difference": {
+          "type": "number"
+        },
+        "random_seed": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sample_count": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unsupported_operation_types": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "maximum_observed_difference",
+        "random_seed",
+        "sample_count",
+        "unsupported_operation_types"
+      ],
+      "type": "object"
+    },
+    "operation_step": {
+      "additionalProperties": false,
+      "properties": {
+        "input_references": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "operation_type": {
+          "type": "string"
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "state_asset_location": {
+          "type": "string"
+        },
+        "step_identifier": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "operation_type",
+        "step_identifier"
+      ],
+      "type": "object"
+    },
+    "parity_assertion": {
+      "additionalProperties": false,
+      "properties": {
+        "assertion_identifier": {
+          "type": "string"
+        },
+        "canonical_identifier": {
+          "type": "string"
+        },
+        "evaluation_mode": {
+          "enum": [
+            "static_intermediate_representation",
+            "shadow_evaluation"
+          ],
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "first_node_identifier": {
+          "type": "string"
+        },
+        "second_node_identifier": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "warning",
+            "fail"
+          ],
+          "type": "string"
+        },
+        "tolerance": {
+          "$ref": "#/$defs/tolerance"
+        }
+      },
+      "required": [
+        "assertion_identifier",
+        "canonical_identifier",
+        "evaluation_mode",
+        "evidence",
+        "first_node_identifier",
+        "second_node_identifier",
+        "status",
+        "tolerance"
+      ],
+      "type": "object"
+    },
+    "parity_edge": {
+      "additionalProperties": false,
+      "properties": {
+        "edge_identifier": {
+          "type": "string"
+        },
+        "relation": {
+          "enum": [
+            "exports_to",
+            "consumes_raw",
+            "duplicates_feature",
+            "shadows_statistics"
+          ],
+          "type": "string"
+        },
+        "source_node_identifier": {
+          "type": "string"
+        },
+        "target_node_identifier": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "relation",
+        "source_node_identifier",
+        "target_node_identifier"
+      ],
+      "type": "object"
+    },
+    "sample_data": {
+      "additionalProperties": false,
+      "properties": {
+        "format": {
+          "enum": [
+            "csv",
+            "json_lines"
+          ],
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "random_seed": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "row_limit": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "format",
+        "location"
+      ],
+      "type": "object"
+    },
+    "source_location": {
+      "additionalProperties": false,
+      "properties": {
+        "file_location": {
+          "type": "string"
+        },
+        "line_number": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "tier": {
+      "enum": [
+        "batch_extract_transform_load",
+        "streaming_extract_transform_load",
+        "tensorflow_input_pipeline",
+        "model_graph",
+        "serving_graph"
+      ],
+      "type": "string"
+    },
+    "tolerance": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_difference": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "relative_difference": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "absolute_difference",
+        "relative_difference"
+      ],
+      "type": "object"
+    },
+    "transform_node": {
+      "additionalProperties": false,
+      "properties": {
+        "frozen_state": {
+          "enum": [
+            "frozen",
+            "dynamic",
+            "unknown"
+          ],
+          "type": "string"
+        },
+        "inputs": {
+          "items": {
+            "$ref": "#/$defs/column_reference"
+          },
+          "type": "array"
+        },
+        "modality": {
+          "enum": [
+            "tabular",
+            "text",
+            "audio",
+            "image",
+            "video",
+            "multimodal"
+          ],
+          "type": "string"
+        },
+        "node_identifier": {
+          "type": "string"
+        },
+        "operation_graph": {
+          "items": {
+            "$ref": "#/$defs/operation_step"
+          },
+          "type": "array"
+        },
+        "outputs": {
+          "items": {
+            "$ref": "#/$defs/column_reference"
+          },
+          "type": "array"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "source_location": {
+          "$ref": "#/$defs/source_location"
+        },
+        "specification_hash": {
+          "type": "string"
+        },
+        "tier": {
+          "$ref": "#/$defs/tier"
+        }
+      },
+      "required": [
+        "node_identifier",
+        "owner",
+        "tier"
+      ],
+      "type": "object"
+    },
+    "waiver": {
+      "additionalProperties": false,
+      "properties": {
+        "expires_at": {
+          "type": "string"
+        },
+        "first_node_identifier": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "second_node_identifier": {
+          "type": "string"
+        },
+        "waiver_identifier": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assertions": {
+      "items": {
+        "$ref": "#/$defs/parity_assertion"
+      },
+      "type": "array"
+    },
+    "canonical_outputs": {
+      "items": {
+        "$ref": "#/$defs/canonical_output"
+      },
+      "type": "array"
+    },
+    "edges": {
+      "items": {
+        "$ref": "#/$defs/parity_edge"
+      },
+      "type": "array"
+    },
+    "manifest_digest": {
+      "type": "string"
+    },
+    "nodes": {
+      "items": {
+        "$ref": "#/$defs/transform_node"
+      },
+      "type": "array"
+    },
+    "pipeline_name": {
+      "type": "string"
+    },
+    "sample_data": {
+      "$ref": "#/$defs/sample_data"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "tolerance_overrides": {
+      "additionalProperties": {
+        "$ref": "#/$defs/tolerance"
+      },
+      "type": "object"
+    },
+    "tool_version": {
+      "type": "string"
+    },
+    "waivers": {
+      "items": {
+        "$ref": "#/$defs/waiver"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "canonical_outputs",
+    "edges",
+    "manifest_digest",
+    "nodes",
+    "schema_version",
+    "tool_version"
+  ],
+  "title": "TransformGraph",
+  "type": "object"
+}

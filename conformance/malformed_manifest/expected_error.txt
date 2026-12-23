@@ -1,0 +1,1 @@
+error: manifest schema violation at $.nodes[0].tier: value "not_a_tier" is not one of "batch_extract_transform_load", "streaming_extract_transform_load", "tensorflow_input_pipeline", "model_graph", "serving_graph"

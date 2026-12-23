@@ -1,0 +1,34 @@
+{
+  "assertions": [
+    {
+      "assertion_identifier": "assertion:income_clean:serving_income_fill:training_income_clip",
+      "canonical_identifier": "income_clean",
+      "evaluation_mode": "shadow_evaluation",
+      "evidence": {
+        "maximum_observed_difference": 0.0,
+        "random_seed": 7,
+        "sample_count": 200,
+        "unsupported_operation_types": []
+      },
+      "first_node_identifier": "serving_income_fill",
+      "second_node_identifier": "training_income_clip",
+      "status": "pass",
+      "tolerance": {
+        "absolute_difference": 1e-12,
+        "relative_difference": 1e-9
+      }
+    }
+  ],
+  "counts": {
+    "error_count": 0,
+    "note_count": 0,
+    "warning_count": 0
+  },
+  "exit_code": 0,
+  "findings": [],
+  "graph_digest": "11fb5386d93e6eb7905757c94abb77aa67d89f527dd636a18b8a07977443689a",
+  "schema_version": "1.0.0",
+  "strict": false,
+  "verdict": "pass",
+  "waivers_used": []
+}

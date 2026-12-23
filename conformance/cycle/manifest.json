@@ -1,0 +1,84 @@
+{
+  "edges": [
+    {
+      "relation": "exports_to",
+      "source_node_identifier": "first_node",
+      "target_node_identifier": "second_node"
+    },
+    {
+      "relation": "consumes_raw",
+      "source_node_identifier": "second_node",
+      "target_node_identifier": "first_node"
+    }
+  ],
+  "manifest_version": "1",
+  "nodes": [
+    {
+      "inputs": [
+        {
+          "canonical_identifier": "age",
+          "data_type": "int64"
+        }
+      ],
+      "node_identifier": "first_node",
+      "operation_graph": [
+        {
+          "input_references": [
+            "age"
+          ],
+          "operation_type": "bucketize",
+          "parameters": {
+            "boundaries": [
+              30,
+              45,
+              60
+            ]
+          },
+          "step_identifier": "s1"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "first_bucket",
+          "data_type": "float64"
+        }
+      ],
+      "owner": "team_a",
+      "tier": "batch_extract_transform_load"
+    },
+    {
+      "inputs": [
+        {
+          "canonical_identifier": "age",
+          "data_type": "int64"
+        }
+      ],
+      "node_identifier": "second_node",
+      "operation_graph": [
+        {
+          "input_references": [
+            "age"
+          ],
+          "operation_type": "bucketize",
+          "parameters": {
+            "boundaries": [
+              30,
+              45,
+              60
+            ]
+          },
+          "step_identifier": "s2"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "other_bucket",
+          "data_type": "float64"
+        }
+      ],
+      "owner": "team_b",
+      "tier": "model_graph"
+    }
+  ],
+  "pipeline_name": "cycle"
+}

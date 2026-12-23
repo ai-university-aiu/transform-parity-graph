@@ -1,0 +1,1 @@
+A node with no visible operations. Without strict mode it is a warning and the exit code is zero; with strict mode it is an error and the exit code is one.
