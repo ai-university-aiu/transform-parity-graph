@@ -1,0 +1,233 @@
+{
+  "$defs": {
+    "evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "maximum_observed_difference": {
+          "type": "number"
+        },
+        "random_seed": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sample_count": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "unsupported_operation_types": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "maximum_observed_difference",
+        "random_seed",
+        "sample_count",
+        "unsupported_operation_types"
+      ],
+      "type": "object"
+    },
+    "finding": {
+      "additionalProperties": false,
+      "properties": {
+        "canonical_identifier": {
+          "type": "string"
+        },
+        "finding_identifier": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "node_identifiers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rule": {
+          "enum": [
+            "undeclared_shared_output",
+            "unverified_duplicate",
+            "numeric_mismatch",
+            "opaque_user_defined_function",
+            "expired_waiver",
+            "waiver_incomplete",
+            "waiver_too_long",
+            "dangling_edge",
+            "cycle_detected",
+            "insufficient_sample"
+          ],
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "error",
+            "warning",
+            "note"
+          ],
+          "type": "string"
+        },
+        "waived": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "canonical_identifier",
+        "finding_identifier",
+        "message",
+        "node_identifiers",
+        "rule",
+        "severity",
+        "waived"
+      ],
+      "type": "object"
+    },
+    "parity_assertion": {
+      "additionalProperties": false,
+      "properties": {
+        "assertion_identifier": {
+          "type": "string"
+        },
+        "canonical_identifier": {
+          "type": "string"
+        },
+        "evaluation_mode": {
+          "enum": [
+            "static_intermediate_representation",
+            "shadow_evaluation"
+          ],
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "first_node_identifier": {
+          "type": "string"
+        },
+        "second_node_identifier": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "warning",
+            "fail"
+          ],
+          "type": "string"
+        },
+        "tolerance": {
+          "$ref": "#/$defs/tolerance"
+        }
+      },
+      "required": [
+        "assertion_identifier",
+        "canonical_identifier",
+        "evaluation_mode",
+        "evidence",
+        "first_node_identifier",
+        "second_node_identifier",
+        "status",
+        "tolerance"
+      ],
+      "type": "object"
+    },
+    "tolerance": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_difference": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "relative_difference": {
+          "minimum": 0,
+          "type": "number"
+        }
+      },
+      "required": [
+        "absolute_difference",
+        "relative_difference"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assertions": {
+      "items": {
+        "$ref": "#/$defs/parity_assertion"
+      },
+      "type": "array"
+    },
+    "counts": {
+      "additionalProperties": false,
+      "properties": {
+        "error_count": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "note_count": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "warning_count": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "error_count",
+        "note_count",
+        "warning_count"
+      ],
+      "type": "object"
+    },
+    "exit_code": {
+      "type": "integer"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/finding"
+      },
+      "type": "array"
+    },
+    "graph_digest": {
+      "type": "string"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "strict": {
+      "type": "boolean"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "fail"
+      ],
+      "type": "string"
+    },
+    "waivers_used": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "assertions",
+    "counts",
+    "exit_code",
+    "findings",
+    "graph_digest",
+    "schema_version",
+    "strict",
+    "verdict",
+    "waivers_used"
+  ],
+  "title": "CheckReport",
+  "type": "object"
+}
