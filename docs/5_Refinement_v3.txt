@@ -1,0 +1,250 @@
+5_Refinement_v3.txt
+Repository: transform-parity-graph - Version 3 - 2026-12-23
+
+REFINEMENT OF TRANSFORM PARITY GRAPH
+
+This file records what was measured and decided while building version 0.1.0 and then adding its optional cloud storage adapters, and it replaces the plan written before any code existed.
+
+Test-driven development (TDD) is the practice of writing an automated test that fails first, then writing just enough code to make it pass, then cleaning up, in a cycle called Red-Green-Refactor.
+
+Everything below was run on one computer on 2026-12-23, and anything that was not run is marked NOT BUILT or untested.
+
+PLAIN WORDS USED IN THIS FILE
+
+• A unit test checks one small piece of code, an integration test checks pieces working together, and a system test checks the whole program.
+
+• A conformance suite is a fixed set of example inputs and the exact outputs expected for them, and a golden file is a saved expected output that a test compares byte for byte.
+
+• A property test generates many random inputs and checks that a rule always holds, and a mock or fake is a hand-written stand-in for something a piece of code depends on.
+
+• A tolerance is the largest difference between two numbers that still counts as equal.
+
+• JSON (JavaScript Object Notation) and YAML (YAML Ain't Markup Language) are plain-text formats for structured data, and a JSON schema is a machine-checkable description of what a JSON file must contain.
+
+• SHA-256 is a widely used hash recipe, which turns any content into a short fingerprint, and RFC 3339 (Request For Comments 3339) is the internet standard for writing a date and time as text.
+
+• REST (Representational State Transfer) is a standard way for programs to call a service over the web, and SARIF (Static Analysis Results Interchange Format) is an open file format for findings from analysis tools.
+
+THE TWO SCHOOLS OF TEST-DRIVEN DEVELOPMENT AS USED
+
+• The Chicago School checks results using real collaborators and no mocks, and it was used for the core logic.
+
+◦ The core logic tests cover the timestamp parser, the canonical form, every operation of the operation catalog against hand-computed values, the ownership check, the equivalence resolution, the waiver rules, the promotion verdict, the graph builder, the check engine, the writers, the graph difference, the schema validator, and the sample reader.
+
+◦ The conformance replay test runs every committed case through the real command line code and real local files, and compares the graph, the report, and the exit code byte for byte, twice.
+
+◦ The property tests run 48 random cases each and check that shuffling nodes never changes the graph, renaming a step never changes the hash, normalizing twice equals normalizing once, a node compared with itself always passes, and sampling always gives unique ordered rows.
+
+• The London School isolates a unit with hand-written fakes and checks the conversation, and it was used at the boundaries.
+
+◦ A fake storage records every read and write and can be made to fail, and the tests check that build reads the manifest location and then writes the graph location, and that a failed read gives exit code three and writes nothing.
+
+◦ A counting clock records how often the time is asked for, and the tests check that the waiver audit asks the clock and fails on an expired waiver.
+
+◦ A capture sink records everything printed, and the tests check that logs go to the error stream only when asked and never into the results.
+
+◦ The tests also check that a usage error gives exit code two without touching storage, and that the storage router refuses malformed cloud locations and unknown schemes with a plain message, and that the default build refuses well-formed gs://, s3://, and abfss:// locations and names the feature to turn on.
+
+◦ A hand-written fake of the object store trait records every request the cloud adapter makes, and the tests check that a write is exactly one PUT of the object path, that a read is exactly one HEAD followed by one GET of the same path, that an existence check is exactly one HEAD, and that an oversized object is refused after the HEAD with no GET at all.
+
+◦ The same fake can be told to refuse every request, and the tests check that the refusal becomes a storage error with exit code three whose message names the location and does not contain the text the fake put inside the refusal.
+
+• The Chicago School was also used for the location parser, with a test file of good forms, bad forms, trailing slashes, empty paths, and dotted segments, and for the simulated four location forms, where the real command line code runs build and check over gs://, s3://, and abfss:// style locations backed by an in-memory store and the output is compared with the committed local expectation.
+
+• The total is 41 tests in seven test files with the default features, and 43 tests in eight test files with all features, and all of them pass.
+
+◦ The default build runs the location parser file with 3 tests and one extra boundary test that proves the default build refuses well-formed cloud locations, and the all-features build swaps that one test for the 3 tests of the cloud translation file, because with a cloud feature on the same locations would reach the real service.
+
+CRATE AND TECHNOLOGY DECISIONS
+
+• The final crates are serde and serde_json for JSON, serde_yaml for YAML, sha2 for the SHA-256 hash, clap with its derive feature for the command line, and proptest for property tests only in development.
+
+◦ serde_yaml is marked by its author as no longer maintained, but it is licensed MIT or Apache-2.0 and it works, so it was kept and the risk is recorded here for the owner to review.
+
+• The optional crates are object_store, an open source crate under Apache-2.0 that gives one interface to Google Cloud Storage, Amazon S3, and Azure Blob Storage, and tokio, a widely used runtime for asynchronous code, and both are optional and are compiled only when a cloud feature is on.
+
+◦ The default build gains no new dependency, which was checked by listing the dependency tree of the default build and finding no object_store, tokio, or reqwest in it.
+
+◦ The crates async-trait and futures were added for development only, to write the hand-made fake of the store trait, and they are not part of any build of the program itself.
+
+• The cloud adapters use object_store with its from_env builders and not the web interface of each platform through a small HTTP client, and the reasons are the following.
+
+◦ The crate already signs requests, finds credentials in environment variables, credential files, and attached service identities, and retries, for all three platforms, so writing that again would be a larger and riskier amount of code than the three small adapter files.
+
+◦ The crate's store trait lets a test swap in an in-memory store, which is what makes the simulated tests possible with no network.
+
+◦ The cost is a larger dependency tree and an asynchronous runtime, so the adapters drive the store from a small current-thread runtime created for each call, and the rest of the tool stays synchronous.
+
+• The Architecture document names the feature flags google_cloud_storage, amazon_s3_storage, and azure_blob_storage, and the task for this change named them google_cloud, amazon_web_services, and microsoft_azure, so the shorter task names were used, and the module files kept the Architecture names.
+
+◦ A fourth internal feature called cloud_common switches on the shared cloud code, and it is turned on by each of the three.
+
+• No web framework was chosen, because the serve command is NOT BUILT.
+
+• A small JSON schema validator was written inside the tool instead of using a schema crate, because it needed to name the exact field path of the first problem and to stay small.
+
+◦ It supports reference, type, enum, required, properties, additionalProperties, items, and minimum, which is all the published schemas use.
+
+• The RFC 3339 time parser, the seeded random generator for sampling, and the 64-bit hash used by the hash_bucket operation were written inside the tool, so that results do not depend on any library version or platform.
+
+◦ The sampling generator is the splitmix64 recipe, and the hash is the FNV-1a recipe, which is a simple standard way to turn text into a number.
+
+CLOUD STORAGE ADAPTER DECISIONS
+
+• The trait offers read_bytes, write_bytes, and exists and nothing else, so no list operation was built, because nothing in the tool lists a folder, and the brief for this change asked only for the operations the trait has.
+
+• One method was added to the trait, read_bytes_limited, with a default that reads and then checks, so that the local adapter and every fake behave exactly as before, and the cloud adapter overrides it to ask for the object size first and refuse an oversized object before downloading it.
+
+• A location is parsed once into a platform, a container, an account, and an object path, and a location with an empty path, a trailing slash, an empty segment, a segment of one or two dots, a backslash, or a control character is refused for every cloud platform.
+
+• The form abfss://container/path with the account taken from an environment variable was not built, because the Specification gives only the full form abfss://container@account.dfs.core.windows.net/path, and the account host must end with .dfs.core.windows.net, so private endpoints and sovereign clouds are not understood.
+
+• Credentials come only from each platform's standard search through the from_env builders, and the core never sees one.
+
+• Every error from the service is reduced to one of three sentences, not found, denied or credentials missing, or the service reported a failure, each naming the location, and the text of the service is dropped, because that text could hold settings or signed addresses.
+
+◦ The cost is that a missing credential can look like a general failure, and a user then has to read the platform's own documentation to find which credential is missing.
+
+• Azure uses the blob endpoint of the account, which Data Lake Storage accounts also serve, and this was chosen from the crate's documentation and was not tested against a real account.
+
+• The location text recorded inside a graph is the cloud location as typed, so a graph built from gs://bucket/in/manifest.json differs from a graph built from a local manifest in that one field, and the digest in the report differs with it, which the simulated test accounts for by changing exactly that text and that digest.
+
+• The version stays 0.1.0, because the tool stamps its own version into every graph and every report, so changing the version would change every committed conformance file, and the conformance suite must pass unchanged.
+
+DECISIONS WHERE THE DOCUMENTS WERE SILENT OR IN TENSION, FOR THE OWNER TO REVIEW
+
+• The Specification says that two nodes with equal canonical forms pass with exit code zero, and also that two tiers sharing an output without an exports_to edge is an error.
+
+◦ The decision is that undeclared_shared_output is reported only for a pair that is not verified, where verified means a passing assertion, an exports_to edge, or a valid waiver.
+
+• One failing pair between a training tier and the serving graph therefore gives three findings, numeric_mismatch, undeclared_shared_output, and unverified_duplicate, and each names a different rule.
+
+◦ This is noisy, and the owner may prefer to merge them in a later version.
+
+• The manifest gained an optional edges list, because the Specification names exports_to edges but gives the manifest no place to declare them, and a declared exports_to edge is stored as verified.
+
+• The graph file also carries pipeline_name, tolerance_overrides, and sample_data, and the check report also carries assertions, because the check needs them and the Specification does not forbid extra fields.
+
+• A comment waiver is written as a line that starts with a hash mark and the text transform_parity_graph:allow_duplicate followed by first=, second=, owner=, expires_at=, and reason= words, where underscores in the reason are read as spaces.
+
+• A node that does not declare frozen_state is treated as dynamic, and a node is marked unknown when its operation graph is empty or holds an operation outside the catalog.
+
+• Two nodes with equal fingerprints and visible recipes pass statically even when an operation is outside the catalog, and a pair with different fingerprints where either node is unknown fails statically.
+
+• A waiver that covers a pair turns that pair's findings into notes marked waived, and an incomplete or too long waiver is a warning and is ignored, while an expired waiver is an error.
+
+• The check recomputes every specification hash and every unknown marker instead of trusting a graph file that someone may have edited by hand.
+
+• The current time comes from the system clock, and the environment variable TRANSFORM_PARITY_GRAPH_NOW, when it holds an RFC 3339 time, replaces it so that waiver results can be repeated exactly.
+
+• The diff command runs the check without strict mode on both graphs, and it ignores a change in source_location, because moving a node to another line changes nothing about its behavior.
+
+• A canonical output whose data type differs between nodes is not reported, because the finding list of the Specification has no rule for it, and the manifest's declared type wins, otherwise the first node in identifier order.
+
+• No operation in the first catalog is commutative, so the operand sorting is implemented and applied only to the names add, multiply, minimum, and maximum, which are outside the catalog.
+
+• The build command refuses a manifest that lists imports, with an importer error and exit code two, because no importer is built.
+
+• The build command refuses the --fingerprints flag with exit code two, because that input is NOT BUILT.
+
+• The one_hot operation produces a vector per row, and the resize_image operation has a catalog entry for static comparison only and no numeric evaluation, so any pair that uses it is listed in unsupported_operation_types and gets a warning.
+
+TUNED CONSTANTS
+
+• The default tolerances are an absolute difference of 0.000001 and a relative difference of 0.00001 for float32, and an absolute difference of 0.000000000001 and a relative difference of 0.000000001 for float64.
+
+◦ These are starting values chosen from the precision of each type, and they were not tuned from real pipelines, so the tracked refinement about default tolerances stays open.
+
+• The minimum sample count is 100, the maximum waiver lifetime is 90 days, and the largest input file is 64 mebibytes, and all three can be changed in the configuration file.
+
+WHAT THE TESTS AND MEASUREMENTS FOUND
+
+• A benchmark of a ten thousand node graph first took 6.3 seconds to build, which missed the five second target, and two causes were found and fixed.
+
+◦ The cycle search scanned every edge for every node, and it now uses a map of outgoing arrows.
+
+◦ The line locator searched the whole manifest once for every node, and it now indexes every declaration in one pass.
+
+◦ After the two fixes the same build took between 0.48 and 0.64 seconds in three runs.
+
+• The conformance replay test caught expected files that had been generated with a doubled slash in the manifest path, and they were regenerated.
+
+• Writing to a pipe that the reader had already closed made the program panic, and console output now ignores write errors.
+
+• The diff command first reported a changed node for every node that merely moved to another manifest line, and that comparison now ignores source_location.
+
+• The linter found two style warnings and both were fixed.
+
+• The hand-computed values for the catalog operations matched on the first run, so the tests found no arithmetic defect.
+
+PERFORMANCE MEASUREMENTS
+
+• All numbers were taken on one laptop with an Intel Core i7-12700H processor, 20 logical cores, 31 gibibytes of memory, and Linux kernel 7.0, and not on the four-core laptop named in the Specification, so they are indications and not proof of the targets.
+
+• Building a ten thousand node graph with 10,475 edges took 0.48 to 0.64 seconds and used about 138 megabytes, in three runs.
+
+• A check of that graph took 0.30 to 0.43 seconds and used about 91 megabytes, in three runs, and it is a static check with no sample data.
+
+• A shadow evaluation of one pair on one hundred thousand sampled rows took 0.07 to 0.10 seconds and used about 81 megabytes, in three runs.
+
+• The release program file is about 2.4 megabytes.
+
+• These were single manual runs and not a repeatable benchmark suite, so the targets are reported as met on this machine only.
+
+EDGE CASES COVERED BY TESTS
+
+• Covered: a graph with a single node, two nodes with the same identifier, an edge that points at a missing node, not-a-number and infinity in sample data, an empty sample file, fewer sample rows than the minimum, a vocabulary with a duplicate entry, a waiver that expires exactly now, a waiver with a date in the wrong format, a location with an unknown scheme, a manifest that is not valid, and the same duplicate reachable by two paths giving one finding.
+
+• Not covered by a test: unicode node names, a very large or deeply nested manifest, a local location with a space, an entirely missing sample column in a single node graph, and integer overflow in hash_bucket beyond the wrapping arithmetic used.
+
+• Covered for cloud locations: good and bad forms, trailing slashes, empty paths, dotted segments, a missing object, a refused request, an oversized object, and exactly which paths are requested.
+
+• Not covered for cloud: every real service, any credential search, a very large object, a network failure, and an object that grows between the size check and the download beyond the one guard that was written.
+
+• Fuzzing of the manifest reader was NOT BUILT, and no fuzzing was run.
+
+TRACKED REFINEMENTS
+
+• Choose default tolerances for float32 and float64 after measuring real differences: open, starting values are in place.
+
+• Decide which sample file formats follow csv and json_lines: open, only those two exist.
+
+• Decide whether the opaque-function default should differ for the streaming tier: open, there is no difference.
+
+• Measure whether the structural similarity used to find near duplicates needs a tuned threshold: closed for now, because the tool does not use a similarity threshold, only equal fingerprints and shadow evaluation.
+
+• Decide the final supporting crates: closed, see the crate decisions above.
+
+• Decide how much of each importer's input family is covered by the first release: closed, none is covered, and every importer is NOT BUILT.
+
+• Review whether the documents need a shorter plain-language guide for new users: open, and the README now carries a short build and usage guide.
+
+• New: decide whether the three findings for one failing pair should be merged.
+
+• New: run the cloud adapters against a real bucket on each platform with the owner's accounts, and record the results in the compatibility matrix: open, no real cloud has been touched.
+
+• New: decide whether to accept abfss://container/path with the account from the environment, and whether to support private and sovereign cloud endpoints: open.
+
+• New: decide whether to add a list operation to the storage trait when a feature needs one: open.
+
+• New: replace serde_yaml with a maintained YAML reader when one is chosen.
+
+THE GATES AT THE END OF EACH PHASE
+
+The Refinement gate asks whether the tests pass in both the London and the Chicago style, every Must have requirement is implemented, the quality rules are met, and the definition has been re-read and confirmed or changed through its change log.
+
+• Status: the tests pass in both styles, 41 of 41 with the default features and 43 of 43 with all features, and the quality rules are met, with zero violations from the English Readable Code checker, every file at or under 500 lines, every function at or under 50 lines, and a clean linter run with default features and with all features.
+
+• Status: not every Must have requirement is implemented, because the cloud adapters, which are built but were never run against a real cloud, the REST interface, and the thin libraries that the portability and language reach requirements call for are NOT BUILT, so this gate is only partly passed.
+
+• Status: the Definition was re-read and no change to it was needed.
+
+The Completion gate and the Demonstration gate are described in their own documents, and they are not fully reached.
+
+REFINEMENT CHANGE LOG
+
+• 2026-12-23: Version one, the first version of the Refinement, written before any code exists.
+
+• 2026-12-23: Version two, written after version 0.1.0 was built, recording what was measured and decided.
+
+• 2026-12-23: Version three, written after the optional cloud storage adapters were built, recording the crate choice, the new decisions, and the new test counts.

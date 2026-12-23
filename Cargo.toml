@@ -12,5 +12,17 @@ serde_yaml = "0.9"
 sha2 = "0.10"
 clap = { version = "4", features = ["derive"] }
 
+object_store = { version = "0.13", default-features = false, optional = true }
+tokio = { version = "1", default-features = false, features = ["rt", "time"], optional = true }
+
+[features]
+default = []
+cloud_common = ["dep:object_store", "dep:tokio"]
+google_cloud = ["cloud_common", "object_store/gcp"]
+amazon_web_services = ["cloud_common", "object_store/aws"]
+microsoft_azure = ["cloud_common", "object_store/azure"]
+
 [dev-dependencies]
 proptest = "1"
+async-trait = "0.1"
+futures = "0.3"

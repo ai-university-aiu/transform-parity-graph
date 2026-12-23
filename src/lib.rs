@@ -1,3 +1,23 @@
+// Compile the next line only with the Amazon feature - Purpose: Keep the default build free of cloud code
+#[cfg(feature = "amazon_web_services")]
+// Declare the Amazon S3 storage module - Purpose: Serve s3:// locations
+pub mod amazon_s3_storage;
+// Compile the next line only with the Azure feature - Purpose: Keep the default build free of cloud code
+#[cfg(feature = "microsoft_azure")]
+// Declare the Azure Blob storage module - Purpose: Serve abfss:// locations
+pub mod azure_blob_storage;
+// Compile the next line only with a cloud feature - Purpose: Keep the default build free of cloud code
+#[cfg(feature = "cloud_common")]
+// Declare the cloud storage module - Purpose: Serve any object store through the storage trait
+pub mod cloud_storage;
+// Compile the next line only with the Google feature - Purpose: Keep the default build free of cloud code
+#[cfg(feature = "google_cloud")]
+// Declare the Google Cloud storage module - Purpose: Serve gs:// locations
+pub mod google_cloud_storage;
+// Compile the next line only with a cloud feature - Purpose: Keep the default build free of cloud code
+#[cfg(feature = "cloud_common")]
+// Declare the platform adapters module - Purpose: Choose the adapter for each platform in one place
+pub mod platform_adapters;
 // Declare the check engine module - Purpose: Run every gate on a graph
 pub mod check_engine;
 // Declare the canonical form module - Purpose: Normalize recipes and compute fingerprints
@@ -28,6 +48,8 @@ pub mod finding_explainer;
 pub mod graph_builder;
 // Declare the graph difference module - Purpose: Compare two graphs
 pub mod graph_difference;
+// Declare the location module - Purpose: Parse location text into platform, container, and path
+pub mod location;
 // Declare the local storage module - Purpose: Serve plain local paths
 pub mod local_storage;
 // Declare the manifest reader module - Purpose: Read and validate manifests
