@@ -1,0 +1,318 @@
+7_Demonstration_v3.txt
+Repository: transform-parity-graph - Version 3 - 2026-12-23
+
+DEMONSTRATION OF TRANSFORM PARITY GRAPH
+
+This file shows what was really run on 2026-12-23, with the real commands and abbreviated real output, and it states what was not run.
+
+A demonstration answers the plain question of what the tool can do, and it must be honest and reproducible, which means a skeptic can run it again and get the same result.
+
+PLAIN WORDS USED IN THIS FILE
+
+• A transformation is any step that turns raw data into the numbers a model uses, and training-serving skew means a model was trained on data prepared one way and is answering requests on data prepared another way.
+
+• A manifest is the input file that describes the pipelines to compare, and a graph file is the tool's JSON output.
+
+• A shadow evaluation runs two transformations on the same sample rows and compares the numbers.
+
+• An exit code is the number a program hands back when it finishes, where zero means success and one means a finding that fails the check.
+
+HOW TO REPRODUCE EVERYTHING BELOW
+
+• Build the program with cargo build --release, and run it from the repository folder as target/release/transform_parity_graph.
+
+• Set the environment variable TRANSFORM_PARITY_GRAPH_NOW to 2026-12-23T12:00:00Z so that waiver dates are judged as on the day of the demonstration.
+
+• Every manifest used below is committed in the conformance folder, with its sample file, and the output folder out was created by the commands themselves.
+
+• Each exit code shown after a command was printed by the shell, and long lines are cut at 230 characters.
+
+THE SAMPLE PROJECT
+
+• The made-up pipeline computes an age bucket and an income score for a churn model, which predicts whether a customer will leave.
+
+• The training side, owned by data_team, scales income with the sample divisor, which divides by the count minus one, and the serving side, owned by platform_team, scales it with the population divisor, which divides by the count.
+
+• The age bucket is computed the same way on both sides, with different step names, and it is the clean case.
+
+• The sample file holds 200 rows of ages and incomes generated with a fixed seed.
+
+WHAT WAS RUN, WITH REAL OUTPUT
+
+The text between the markers below was captured from the real program, and the digest values were replaced by the word DIGEST to keep the lines short.
+
+• Command: transform_parity_graph build --manifest conformance/income_divisor_mismatch/manifest.json --output out/graph.json
+
+◦ Output: built graph with 4 nodes and 2 edges at out/graph.json (digest DIGEST)
+
+◦ Exit code: 0
+
+• Command: transform_parity_graph check --graph out/graph.json --strict --report_output out/report.json --sarif_output out/report.sarif --dot_output out/graph.dot
+
+◦ Output: verdict: fail
+
+◦ Output: errors: 3, warnings: 0, notes: 0
+
+◦ Output: error numeric_mismatch:serving_income_scaler+training_income_scaler:income_scaled: serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) give d
+
+◦ Output: error undeclared_shared_output:serving_income_scaler+training_income_scaler:income_scaled: serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team
+
+◦ Output: error unverified_duplicate:serving_income_scaler+training_income_scaler:income_scaled: serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) du
+
+◦ Exit code: 1
+
+• Command: transform_parity_graph build --manifest conformance/clean_equal_recipes/manifest.json --output out/clean.json
+
+◦ Output: built graph with 2 nodes and 1 edges at out/clean.json (digest DIGEST)
+
+◦ Exit code: 0
+
+• Command: transform_parity_graph diff --base out/clean.json --head out/graph.json
+
+◦ Output: Markdown heading: Transform Parity Graph difference
+
+◦ Output: Regression: yes
+
+◦ Output: - Added nodes: serving_income_scaler, training_income_scaler
+
+◦ Output: - Removed nodes: 
+
+◦ Output: - Changed nodes: 
+
+◦ Output: - New error: numeric_mismatch - serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) give different numbers for income_scaled: the two nodes d
+
+◦ Output: - New error: undeclared_shared_output - serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) both write income_scaled with no exports_to edge 
+
+◦ Output: - New error: unverified_duplicate - serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) duplicate income_scaled between a training-side tier 
+
+◦ Exit code: 1
+
+• Command: transform_parity_graph build --manifest conformance/valid_waiver/manifest.json --output out/waiver.json
+
+◦ Output: built graph with 2 nodes and 1 edges at out/waiver.json (digest DIGEST)
+
+◦ Exit code: 0
+
+• Command: transform_parity_graph check --graph out/waiver.json
+
+◦ Output: verdict: pass
+
+◦ Output: errors: 0, warnings: 0, notes: 3
+
+◦ Output: note numeric_mismatch:serving_income_scaler+training_income_scaler:income_scaled: serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) give di
+
+◦ Output: note undeclared_shared_output:serving_income_scaler+training_income_scaler:income_scaled: serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team)
+
+◦ Output: note unverified_duplicate:serving_income_scaler+training_income_scaler:income_scaled: serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) dup
+
+◦ Exit code: 0
+
+• Command: transform_parity_graph waiver_audit --graph out/waiver.json --within_days 60
+
+◦ Output: accept_income_divisor ends 2027-02-01T00:00:00Z (39 days)
+
+◦ Exit code: 0
+
+• Command: transform_parity_graph build --manifest conformance/expired_waiver/manifest.json --output out/expired.json
+
+◦ Output: built graph with 2 nodes and 1 edges at out/expired.json (digest DIGEST)
+
+◦ Exit code: 0
+
+• Command: transform_parity_graph check --graph out/expired.json
+
+◦ Output: verdict: fail
+
+◦ Output: errors: 4, warnings: 0, notes: 0
+
+◦ Output: error expired_waiver:serving_income_scaler+training_income_scaler:: waiver accept_income_divisor owned by platform_team expired at 2026-01-01T00:00:00Z and no longer covers the duplicate
+
+◦ Output: error numeric_mismatch:serving_income_scaler+training_income_scaler:income_scaled: serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) give d
+
+◦ Output: error undeclared_shared_output:serving_income_scaler+training_income_scaler:income_scaled: serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team
+
+◦ Output: error unverified_duplicate:serving_income_scaler+training_income_scaler:income_scaled: serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) du
+
+◦ Exit code: 1
+
+• Command: transform_parity_graph waiver_audit --graph out/expired.json
+
+◦ Output: accept_income_divisor ends 2026-01-01T00:00:00Z (-357 days, already expired)
+
+◦ Exit code: 1
+
+• Command: transform_parity_graph build --manifest conformance/opaque_lenient/manifest.json --output out/opaque.json
+
+◦ Output: built graph with 1 nodes and 0 edges at out/opaque.json (digest DIGEST)
+
+◦ Exit code: 0
+
+• Command: transform_parity_graph check --graph out/opaque.json
+
+◦ Output: verdict: pass
+
+◦ Output: errors: 0, warnings: 1, notes: 0
+
+◦ Output: warning opaque_user_defined_function:legacy_user_function:: node legacy_user_function (owner platform_team) cannot be seen inside, so it was not compared; describe its steps with operations from the operation catalog so it can be 
+
+◦ Exit code: 0
+
+• Command: transform_parity_graph check --graph out/opaque.json --strict
+
+◦ Output: verdict: fail
+
+◦ Output: errors: 1, warnings: 0, notes: 0
+
+◦ Output: error opaque_user_defined_function:legacy_user_function:: node legacy_user_function (owner platform_team) cannot be seen inside, so it was not compared; describe its steps with operations from the operation catalog so it can be ch
+
+◦ Exit code: 1
+
+• Command: transform_parity_graph build --manifest conformance/cycle/manifest.json --output out/cycle.json
+
+◦ Output: error: cycle_detected: the exports_to and consumes_raw edges loop back on themselves
+
+◦ Exit code: 2
+
+• Command: transform_parity_graph build --manifest conformance/malformed_manifest/manifest.json --output out/bad.json
+
+◦ Output: error: manifest schema violation at $.nodes[0].tier: value "not_a_tier" is not one of "batch_extract_transform_load", "streaming_extract_transform_load", "tensorflow_input_pipeline", "model_graph", "serving_graph"
+
+◦ Exit code: 2
+
+• Command: transform_parity_graph build --manifest conformance/different_recipes_same_numbers/manifest.json --output out/same.json
+
+◦ Output: built graph with 2 nodes and 1 edges at out/same.json (digest DIGEST)
+
+◦ Exit code: 0
+
+• Command: transform_parity_graph check --graph out/same.json
+
+◦ Output: verdict: pass
+
+◦ Output: errors: 0, warnings: 0, notes: 0
+
+◦ Exit code: 0
+
+• Command: transform_parity_graph render --graph out/graph.json --output out/drawn.dot
+
+◦ Output: wrote DOT drawing of 4 nodes and 2 edges to out/drawn.dot
+
+◦ Exit code: 0
+
+• Command: transform_parity_graph schema --name tool_configuration
+
+◦ Exit code: 0
+
+WHAT WAS RUN FOR THE CLOUD LOCATIONS, WITH REAL OUTPUT
+
+The commands below were run on 2026-12-23 with the release program built with the default features, so no cloud code was present and no network was used.
+
+• Command: transform_parity_graph build --manifest gs://bucket/manifest.json --output out/x.json
+
+◦ Output: error: this location scheme has no adapter in this build; rebuild with the feature google_cloud or use a local path
+
+◦ Exit code: 3
+
+• The same command with s3://bucket/manifest.json named the feature amazon_web_services, and with abfss://lake@account.dfs.core.windows.net/manifest.json it named the feature microsoft_azure, and both exited with code 3.
+
+• Command: transform_parity_graph build --manifest gs://bucket/../manifest.json --output out/x.json
+
+◦ Output: error: bad location gs://bucket/../manifest.json: the object path has an empty or dotted segment
+
+◦ Exit code: 3
+
+• Command: transform_parity_graph build --manifest s3://bucket/dir/ --output out/x.json
+
+◦ Output: error: bad location s3://bucket/dir/: the object path ends with a slash
+
+◦ Exit code: 3
+
+• Command: transform_parity_graph build --manifest abfss://lake/manifest.json --output out/x.json
+
+◦ Output: error: bad location abfss://lake/manifest.json: use abfss://container@account.dfs.core.windows.net/path
+
+◦ Exit code: 3
+
+• Command: transform_parity_graph build --manifest ftp://host/file --output out/x.json
+
+◦ Output: error: unknown location scheme; use a local path
+
+◦ Exit code: 3
+
+• Command: transform_parity_graph build --manifest conformance/clean_equal_recipes/manifest.json --output out/g.json
+
+◦ Output: built graph with 2 nodes and 1 edges at out/g.json (digest DIGEST)
+
+◦ The file out/g.json compared identical with conformance/clean_equal_recipes/expected_graph.json using the cmp command, which shows that the new code changed no output byte.
+
+• Command: cargo test --all-features --test cloud_translation
+
+◦ Output: test requests_are_exactly_head_then_get_for_reads_and_put_for_writes ... ok
+
+◦ Output: test errors_map_to_storage_errors_with_exit_code_three ... ok
+
+◦ Output: test same_input_through_each_cloud_form_gives_identical_bytes ... ok
+
+◦ Output: test result: ok. 3 passed; 0 failed
+
+◦ The last test runs build and check through the real command line code with the manifest, graph, and report held in a simulated in-memory store addressed as gs://bucket/..., s3://bucket/..., and abfss://lake@account.dfs.core.windows.net/..., for the cases clean_equal_recipes, exports_to_edge, and opaque_strict, and it compares the bytes of every output with the committed local expectation, changing only the recorded manifest location and the digest that quotes it.
+
+WHAT THE OUTPUT SHOWS
+
+• Scenario ordinary computer: the age duplicate passes by static equality, so the age edge is drawn solid, and the income duplicate fails by shadow evaluation with a largest difference of about 0.00435 on 200 rows, so the income edge is dashed.
+
+◦ The check with --strict exited with code one, and the report named both boxes, both teams, and the size of the gap, as planned.
+
+• Scenario the fix and the waiver: a valid waiver with an owner, a reason, and an end date 39 days away made the check pass with exit code zero, and the three findings were shown as notes marked waived.
+
+◦ The waiver_audit command listed the waiver as ending in 39 days, and an expired waiver made the check exit with code one with an expired_waiver finding, and made the waiver_audit command exit with code one.
+
+• Scenario a pull request comparison: the diff command compared a clean graph with the broken graph and printed a short Markdown summary with Regression: yes and exit code one.
+
+• Scenario fail closed: a node with no visible operations was a warning without --strict with exit code zero, and an error with --strict with exit code one, and the message says how to fix it.
+
+• Scenario different recipes with the same numbers: a clip and a fill_missing recipe gave a passing shadow evaluation and exit code zero.
+
+• Scenario bad input: a manifest with an unknown tier exited with code two and named the field path $.nodes[0].tier, and a manifest with a cycle exited with code two and said cycle_detected.
+
+• The explain command, run on the numeric_mismatch finding of the income duplicate, printed the finding, both nodes, the edge, the assertion with its evidence, and the waivers, and it exits with code two when the finding does not exist.
+
+• The serve command exited with code two and said that it is not built, and in the default build a well-formed gs://, s3://, or abfss:// location exited with code three and named the feature that builds its adapter.
+
+• Malformed cloud locations, with a dotted segment, a trailing slash, or an abfss location without the account host, exited with code three and named the location.
+
+WHAT WAS NOT RUN
+
+• The Google Cloud Platform, Amazon Web Services, and Microsoft Azure scenarios were NOT RUN against any real cloud, because no cloud account was used, so the three adapters are built but untested against the real services, and no output digests were compared across real platforms.
+
+• The release program with all features was run on a well-formed cloud location once by mistake, as the Completion document records, and it failed with exit code three, and apart from that slip it was not run on one by design, because such a location contacts the real service, so the only cloud proof is the simulated in-memory test above.
+
+• The scenario with the REST interface and the Python library was NOT RUN, because neither is built.
+
+• The timed walk-through by a new user was NOT RUN, so the ten-minute onboarding measure is untested, although the README lists the commands.
+
+HOW THE DEMONSTRATION IS JUDGED AGAINST THE SUCCESS MEASURES
+
+• The planted duplicate is caught with the parity violation exit code on the open source software path only, and the measure asks for four platform types, so it is partly met, and the cloud forms add a simulated check and no real one.
+
+• The matching-output measure was checked as byte-identical output across two runs on one computer, and the four-platform comparison was not made, so it is partly met, while the three simulated cloud forms gave the same bytes as the local files apart from the recorded manifest location and its digest.
+
+• The onboarding measure was not measured.
+
+LIMITS TO STATE
+
+• The demonstration uses a small made-up pipeline and does not show behavior on a large real pipeline, apart from a generated ten thousand node graph used only for timing.
+
+• Shadow evaluation covers only the eleven operations that have a numeric evaluation.
+
+• The tool compares recipes and does not watch live data.
+
+• The conformance cases were created by the builder and their expected outputs were produced by the program and then read and judged correct by the builder, so they guard against change and do not independently prove correctness.
+
+DEMONSTRATION CHANGE LOG
+
+• 2026-12-23: Version one, a plan written before the tool exists.
+
+• 2026-12-23: Version two, rewritten with the commands and output that were really run.
+
+• 2026-12-23: Version three, extended with the commands and output that were really run for the optional cloud storage adapters.

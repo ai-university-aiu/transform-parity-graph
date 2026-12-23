@@ -5,7 +5,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=for-the-badge" alt="license Apache--2.0">
   <img src="https://img.shields.io/badge/language-Rust-orange?style=for-the-badge" alt="language Rust">
-  <img src="https://img.shields.io/badge/status-0.1.0%20built%20and%20tested%20locally-green?style=for-the-badge" alt="status 0.1.0 built and tested locally">
+  <img src="https://img.shields.io/badge/status-0.1.0%20built%3B%20cloud%20adapters%20untested-yellow?style=for-the-badge" alt="status 0.1.0 built, cloud adapters untested">
   <img src="https://img.shields.io/badge/version-0.1.0-blue?style=for-the-badge" alt="version 0.1.0">
 </p>
 
@@ -21,11 +21,12 @@
 
 Version **0.1.0** is built in Rust as one crate with a library and a command-line program.
 
-The commands `build`, `check`, `diff`, `render`, `explain`, `schema`, and `waiver_audit` work on local files, **37 tests pass** (Chicago style, London style, property tests, and a 14-case conformance replay), and the code passes the English Readable Code checker with zero violations.
+The commands `build`, `check`, `diff`, `render`, `explain`, `schema`, and `waiver_audit` work on local files, **41 tests pass** in the default build and **43 with all features** (Chicago style, London style, property tests, and a 14-case conformance replay), and the code passes the English Readable Code checker with zero violations.
 
 ### What is NOT BUILT in 0.1.0
 
-- Cloud storage and secret adapters for `gs://`, `s3://`, and `abfss://` (such locations are refused with exit code 3).
+- Secret store adapters for the three clouds (credentials come only from each platform's standard search).
+- A list operation on storage, the form `abfss://container/path` with the account from the environment, and private or sovereign cloud endpoints.
 - The `serve` command and the REST interface (exit code 2 with a plain message).
 - Every importer (tf.transform, SavedModel, ONNX, Airflow, Beam, scikit-learn, dbt, Spark).
 - The `--fingerprints` input, Ed25519 graph signing, the counters export, and fuzzing.
@@ -36,11 +37,11 @@ The commands `build`, `check`, `diff`, `render`, `explain`, `schema`, and `waive
 | Platform | Status |
 |---|---|
 | Open source software on your own machine | built and tested on one Linux computer only |
-| Google Cloud Platform | untested, adapter NOT BUILT |
-| Amazon Web Services | untested, adapter NOT BUILT |
-| Microsoft Azure | untested, adapter NOT BUILT |
+| Google Cloud Platform | storage adapter BUILT (`google_cloud`), translation tested against a simulated store only, real-cloud tests NOT RUN (untested) |
+| Amazon Web Services | storage adapter BUILT (`amazon_web_services`), translation tested against a simulated store only, real-cloud tests NOT RUN (untested) |
+| Microsoft Azure | storage adapter BUILT (`microsoft_azure`), translation tested against a simulated store only, real-cloud tests NOT RUN (untested) |
 
-A platform is marked supported only after its tests pass on that platform.
+A platform is marked supported only after its tests pass on that platform, so no cloud is marked supported.
 
 ## Build
 
@@ -50,6 +51,33 @@ cargo test
 ```
 
 The program is `target/release/transform_parity_graph`.
+
+### Optional cloud storage
+
+Cloud locations are off by default, and the default build has no cloud dependency.
+
+```bash
+cargo build --release --features google_cloud          # gs://bucket/path
+cargo build --release --features amazon_web_services   # s3://bucket/path
+cargo build --release --features microsoft_azure       # abfss://container@account.dfs.core.windows.net/path
+cargo build --release --all-features                   # all three
+cargo test --all-features
+```
+
+With a feature on, any location setting accepts the matching form, for example:
+
+```bash
+transform_parity_graph build --manifest gs://my-bucket/manifests/pipeline.json --output s3://my-bucket/graphs/pipeline.json
+transform_parity_graph check --graph abfss://lake@myaccount.dfs.core.windows.net/graphs/pipeline.json
+```
+
+Credentials come only from each platform's standard search (environment variables, credential files, an attached service identity), and the tool never logs or prints one.
+
+An empty path, a trailing slash, or a dotted segment such as `..` is refused, and every storage failure exits with code 3 and a message that names the location.
+
+Without the feature, a well-formed cloud location exits with code 3 and the message names the feature to turn on.
+
+**Honest status:** these adapters were tested only against a simulated in-memory store, and never against a real Google Cloud, Amazon Web Services, or Microsoft Azure service.
 
 ## Use
 
@@ -83,6 +111,7 @@ The five JSON schemas are in `schemas/` and are printed by `transform_parity_gra
 
 ## Changelog
 
+- **0.1.0, cloud storage adapters** (2026-12-23): optional adapters for `gs://`, `s3://`, and `abfss://` behind the feature flags `google_cloud`, `amazon_web_services`, and `microsoft_azure`, a location parser, a size check before download, 41 tests by default and 43 with all features. The version stays 0.1.0 because it is written into every conformance output.
 - **0.1.0** (2026-12-23): first build. Core library, command-line program, five published JSON schemas, local storage, conformance suite, 37 tests.
 
 ## The documents
@@ -91,12 +120,12 @@ The five JSON schemas are in `schemas/` and are printed by `transform_parity_gra
 |---|---|
 | [Definition](docs/1_Definition_v1.txt) | what the tool is, what it is not, and why it exists (the vision) |
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
-| [Pseudocode](docs/3_Pseudocode_v2.txt) | every algorithm, written in English Readable Code |
+| [Pseudocode](docs/3_Pseudocode_v3.txt) | every algorithm, written in English Readable Code |
 | [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v2.txt) | what was measured and decided, and the gate checklist |
-| [Completion](docs/6_Completion_v2.txt) | the honest status report |
-| [Demonstration](docs/7_Demonstration_v2.txt) | the real commands that were run and their output |
-| [Announcing paper](paper/transform_parity_graph_paper_v1.txt) | the scientific paper that announces version 0.1.0 |
+| [Refinement](docs/5_Refinement_v3.txt) | what was measured and decided, and the gate checklist |
+| [Completion](docs/6_Completion_v3.txt) | the honest status report |
+| [Demonstration](docs/7_Demonstration_v3.txt) | the real commands that were run and their output |
+| [Announcing paper](paper/transform_parity_graph_paper_v2.txt) | the scientific paper that announces version 0.1.0 and its optional cloud adapters |
 
 ## How it is built
 

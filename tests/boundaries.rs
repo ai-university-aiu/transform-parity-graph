@@ -186,14 +186,14 @@ fn observability_writes_json_log_lines_only_when_asked() {
 
 // Mark the test - Purpose: Let the test runner find it
 #[test]
-// Define a test of storage routing - Purpose: Prove cloud and unknown schemes are refused honestly and local paths reach the local adapter
-fn routing_storage_refuses_cloud_schemes_and_serves_local_paths() {
-    // Check each cloud scheme - Purpose: Never pretend an adapter exists
-    for location in ["gs://bucket/file", "s3://bucket/file", "abfss://container@account/file"] {
+// Define a test of storage routing - Purpose: Prove bad and unknown schemes are refused honestly and local paths reach the local adapter
+fn routing_storage_refuses_bad_schemes_and_serves_local_paths() {
+    // Check each malformed cloud location - Purpose: Bad forms fail at the parser in every build, before any network could be touched
+    for location in ["gs://bucket/../file", "s3://bucket/", "abfss://container@account/file"] {
         // Read the location and store in problem - Purpose: Provoke the refusal
         let problem = RoutingStorage.read_bytes(location).unwrap_err();
-        // Check the kind and message - Purpose: A storage error that says what is missing
-        assert!(problem.kind == ErrorKind::StorageError && problem.message.contains("no adapter"));
+        // Check the kind and message - Purpose: A storage error that names the bad location
+        assert!(problem.kind == ErrorKind::StorageError && problem.message.contains("bad location"));
     }
     // Check an unknown scheme - Purpose: Reject locations nobody can serve
     assert!(RoutingStorage.read_bytes("ftp://host/file").unwrap_err().message.contains("unknown location scheme"));
@@ -205,4 +205,21 @@ fn routing_storage_refuses_cloud_schemes_and_serves_local_paths() {
     assert!(RoutingStorage.read_bytes(path.to_str().unwrap()).unwrap() == b"hello" && RoutingStorage.exists(path.to_str().unwrap()));
     // Remove the file - Purpose: Leave no trace
     std::fs::remove_file(path).unwrap();
+}
+
+// Compile the next line only in the default build - Purpose: With a cloud feature on, these locations would reach the real service
+#[cfg(not(feature = "cloud_common"))]
+// Mark the test - Purpose: Let the test runner find it
+#[test]
+// Define the default build refusal test - Purpose: Prove the default build refuses well-formed cloud locations and names the feature to enable
+fn default_build_refuses_well_formed_cloud_locations() {
+    // Check each well-formed cloud location with its feature name - Purpose: Never pretend an adapter exists
+    for (location, feature) in [("gs://bucket/file", "google_cloud"), ("s3://bucket/file", "amazon_web_services"), ("abfss://container@account.dfs.core.windows.net/file", "microsoft_azure")] {
+        // Read the location and store in problem - Purpose: Provoke the refusal
+        let problem = RoutingStorage.read_bytes(location).unwrap_err();
+        // Check the kind, message, and feature name - Purpose: A storage error that says what is missing
+        assert!(problem.kind == ErrorKind::StorageError && problem.message.contains("no adapter") && problem.message.contains(feature));
+        // Check writing and existence are refused too - Purpose: Every operation refuses the same way
+        assert!(RoutingStorage.write_bytes(location, b"x").is_err() && !RoutingStorage.exists(location));
+    }
 }

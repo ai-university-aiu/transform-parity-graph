@@ -90,6 +90,10 @@ fn commands_work_together_and_outputs_match_the_published_schemas() {
 fn unreadable_locations_give_exit_code_three() {
     // Check a missing local file - Purpose: Storage error
     assert_eq!(run(&["check", "--graph", "/nonexistent/graph.json"]).0, 3);
-    // Check a cloud location - Purpose: Not built in this release
+    // Check a malformed cloud location - Purpose: Refused by the parser in every build without touching any network
+    assert_eq!(run(&["build", "--manifest", "gs://bucket/../manifest.json", "--output", "out.json"]).0, 3);
+    // Compile the next check only in the default build - Purpose: With a cloud feature on, a well-formed location would reach the real service
+    #[cfg(not(feature = "cloud_common"))]
+    // Check a well-formed cloud location - Purpose: The default build has no adapter for it
     assert_eq!(run(&["build", "--manifest", "gs://bucket/manifest.json", "--output", "out.json"]).0, 3);
 }
