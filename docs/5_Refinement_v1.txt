@@ -1,0 +1,228 @@
+5_Refinement_v1.txt
+Repository: transform-parity-graph - Version 1 - 2026-12-23
+
+REFINEMENT OF TRANSFORM PARITY GRAPH
+
+This file is the plan for improving the design and the code through repeated cycles of testing and revision, and no code exists yet, so every item here is a plan and none is a result.
+
+Test-driven development (TDD) is the practice of writing an automated test that fails first, then writing just enough code to make it pass, then cleaning up, in a cycle called Red-Green-Refactor.
+
+PLAIN WORDS USED IN THIS FILE
+
+• A unit test checks one small piece of code, an integration test checks pieces working together, and a system test checks the whole program.
+
+• A mock is a stand-in fake version of something a piece of code depends on.
+
+• A conformance suite is a fixed set of example inputs and the exact outputs expected for them.
+
+• A property test generates many random inputs and checks that a rule always holds.
+
+• A golden file is a saved expected output that a test compares byte for byte.
+
+• Fuzzing means feeding a program many random or broken inputs to see whether it ever crashes.
+
+• Continuous integration (CI) is the set of automatic checks that run whenever code changes.
+
+THE TWO SCHOOLS OF TEST-DRIVEN DEVELOPMENT
+
+• The Chicago School, also called classicist, checks results using real collaborators and few or no mocks, and it is used here for the core logic.
+
+• The London School, also called mockist or outside-in, isolates a unit with mocks and checks the conversation between units, and it is used here at the boundaries.
+
+• Both schools are required, and each test below is labelled with its school.
+
+CHICAGO STYLE TESTS FOR THE CORE LOGIC
+
+• The canonical_form tests check that equal operation graphs, written with different step names or operand order, give equal specification_hash values.
+
+• The canonical_form tests also check that a changed constant, a changed default, or a changed divisor gives a different specification_hash.
+
+• The operation_catalog tests check each operation's numeric answer against hand-computed values, for example that scale_to_z_score of a known list gives known numbers.
+
+• The cross_tier_ownership tests build small real graphs and check that exactly the expected undeclared_shared_output findings appear.
+
+• The equivalence_resolution tests run real shadow evaluations on small sample files and check the status and the maximum_observed_difference.
+
+• The waiver_registry tests check that a missing owner, a missing reason, an expired date, and a date too far away are each refused with the right finding.
+
+• The promotion_verdict tests check every combination of tier pair, assertion status, edge, and waiver against the expected verdict.
+
+• The graph_difference tests check added, removed, and changed nodes and the regression flag on small real graphs.
+
+• The report_writer tests compare each JSON, DOT, SARIF, and Markdown output with a golden file.
+
+• The graph_builder tests check that cycles are caught and that node order does not change the output.
+
+LONDON STYLE TESTS AT THE BOUNDARIES
+
+• The storage_adapter tests use a mock cloud client to check that gs://, s3://, abfss://, and local paths are routed to the correct adapter and that errors map to the storage error kind.
+
+• The secret_provider tests use mocks to check that each provider is asked for the right secret name and that a secret never reaches a log.
+
+• The importer tests use small captured exported files and check that each importer calls the file reader and produces the expected nodes, without running any pipeline.
+
+• The rest_server tests mock the library and check that each endpoint calls the right function and maps errors to the right status.
+
+• The command_line tests mock the library and check that arguments are passed on and that each result maps to the right exit code.
+
+• The observability tests mock the clock and check log lines and counters.
+
+THE CONFORMANCE TEST SUITE
+
+• The suite is a folder of cases, and each case holds a manifest, optional sample data, a configuration, and the expected graph, report, and exit code.
+
+• The cases are written once and are used by the core tests, by every platform run, and by every official library.
+
+• One case plants a duplicate between a TensorFlow input pipeline and a serving graph and expects exit code one.
+
+• One case holds two recipes that differ only by the standard deviation divisor and expects a failing shadow assertion.
+
+• One case holds two different recipes that give the same numbers and expects a passing shadow assertion.
+
+• One case holds an opaque function and expects pass without --strict and fail with it.
+
+• One case holds an expired waiver and expects fail with the expired_waiver finding.
+
+• One case holds a manifest with a cycle and expects exit code two.
+
+• A library may claim a language only after it returns identical output for every case.
+
+PLATFORM RUNS
+
+• The same conformance suite is run on a plain Linux computer with no cloud account, on Google Cloud Platform, on Amazon Web Services, and on Microsoft Azure.
+
+• Output digests from the four runs are compared, and any difference blocks the release.
+
+• Each run reads its manifest and writes its graph through that platform's storage address form.
+
+• A platform is marked supported in the compatibility matrix only after its run passes.
+
+EDGE CASES TO COVER
+
+• A node with no outputs, a node with no inputs, and a graph with a single node.
+
+• Two nodes with the same node_identifier, and an edge that points at a missing node.
+
+• A canonical output whose data_type differs between nodes.
+
+• Not-a-number values and infinities in sample data, and a column that is entirely missing.
+
+• Sample data with fewer rows than minimum_sample_count, and an empty sample file.
+
+• Integer overflow in hash_bucket and a vocabulary with a duplicate entry.
+
+• Unicode text in node names and in vocabulary values.
+
+• A waiver that expires exactly now, and a waiver with a date in the wrong format.
+
+• A manifest that is a very large file, deeply nested, or not valid text.
+
+• A location with a trailing slash, a space, or an unknown scheme.
+
+• The same duplicate reachable by two paths, which must produce one finding.
+
+PROPERTY AND FUZZ TESTS
+
+• A property test checks that normalizing twice gives the same result as normalizing once.
+
+• A property test checks that shuffling the order of nodes in the manifest never changes the graph digest.
+
+• A property test checks that comparing a node with itself always passes.
+
+• Fuzzing of the manifest reader and of every importer checks that no input causes a crash.
+
+PERFORMANCE TARGETS
+
+• Building a ten thousand node graph in under five seconds on a four-core laptop.
+
+• A static check of that graph in under two seconds.
+
+• A shadow evaluation of one hundred thousand sampled rows per node pair in under ten seconds.
+
+• Peak memory under one gibibyte, which is about one billion bytes.
+
+• A program file under fifty megabytes for the full build.
+
+• Each target is measured with a repeatable benchmark, and no target is claimed until it has been measured.
+
+READABILITY AND QUALITY CHECKS
+
+• A checker confirms that every function header, block, and line of Rust code has an English Readable Code comment with the Purpose clause, as The English Readable Code Commandment requires.
+
+• A checker confirms that every identifier is whole-word snake_case and every function name begins with its module name.
+
+• A build check confirms that no vendor SDK is imported outside an adapter module.
+
+• Every file stays at or under five hundred lines and every function at or under fifty lines.
+
+• No secret is written in the code.
+
+RISK REGISTER
+
+• Risk: importers cannot read some exported formats fully, so nodes arrive with empty operation graphs, and the mitigation is that such nodes become unknown and fail closed under --strict.
+
+• Risk: shadow evaluation disagrees with the real engine for an operation, and the mitigation is hand-computed catalog tests and a published list of supported operations.
+
+• Risk: floating point numbers differ across processors, and the mitigation is a single evaluation path in the tool, fixed ordering of sums, and tolerances.
+
+• Risk: too many false alarms make teams ignore the tool, and the mitigation is waivers with expiry and clear explain output.
+
+• Risk: waivers pile up and become permanent, and the mitigation is the maximum waiver lifetime and the waiver_audit command.
+
+• Risk: a cloud adapter breaks when a vendor changes its service, and the mitigation is that only one adapter module changes.
+
+• Risk: the claim of platform support runs ahead of the tests, and the mitigation is that the compatibility matrix is filled only from passing runs.
+
+• Risk: the catalog grows without bound, and the mitigation is that new operations enter only with tests and with normalization rules.
+
+• Risk: the thin libraries drift from the core, and the mitigation is that they hold no logic and must pass the conformance suite.
+
+TRACKED REFINEMENTS
+
+• Choose default tolerances for float32 and float64 after measuring real differences.
+
+• Decide which sample file formats follow csv and json_lines.
+
+• Decide whether the opaque-function default should differ for the streaming tier.
+
+• Measure whether the structural similarity used to find near duplicates needs a tuned threshold.
+
+• Decide the final supporting crates for hashing, parsing, command-line handling, and the web server.
+
+• Decide how much of each importer's input family is covered by the first release.
+
+• Review whether the documents need a shorter plain-language guide for new users.
+
+THE GATES AT THE END OF EACH PHASE
+
+The Definition gate asks whether the concept is stated in one or two sentences, the audience and problem are named, the non-goals are listed, the principles are written, the success measures are checkable, a conceptual owner is named, and the document is short.
+
+• Status: planned to be checked by someone other than the author, and not yet checked.
+
+The Specification gate asks whether every requirement has a priority and a test, traces to the concept or a principle, the first release scope is drawn, the success metrics are measurable, and every open question has an owner and a date.
+
+• Status: planned to be checked, and not yet checked.
+
+The Pseudocode gate asks whether every Must have requirement has its logic in plain language, tests are planned for each piece, and no programming language code has crept in.
+
+• Status: planned to be checked, and not yet checked.
+
+The Architecture gate asks whether components and interfaces are defined, each hard decision hides inside one module, the technology choices are justified, and the design suits the team.
+
+• Status: planned to be checked, and not yet checked.
+
+The Refinement gate asks whether the tests pass in both the London and the Chicago style, every Must have requirement is implemented, the quality rules are met, and the definition has been re-read and confirmed or changed through its change log.
+
+• Status: not reachable yet, because no code or tests exist.
+
+The Completion gate asks whether tests pass at the unit, integration, and system levels, documentation exists, the system is deployed with monitoring, the security review is done, and stakeholders have signed off.
+
+• Status: not reachable yet.
+
+The Demonstration gate asks whether the demonstration runs honestly and can be reproduced, results are compared with the success measures, and the limits are written down.
+
+• Status: not reachable yet.
+
+REFINEMENT CHANGE LOG
+
+• 2026-12-23: Version one, the first version of the Refinement, written before any code exists.

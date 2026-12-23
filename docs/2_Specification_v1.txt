@@ -1,0 +1,372 @@
+2_Specification_v1.txt
+Repository: transform-parity-graph - Version 1 - 2026-12-23
+
+SPECIFICATION OF TRANSFORM PARITY GRAPH
+
+This file acts as the Product Requirements Document (PRD), which is the document that states exactly what the finished tool must do, in a form that can be tested.
+
+Every requirement traces to the concept or a principle in The Definition and carries a priority from the MoSCoW scale, where Must have means the product fails without it, Should have means important but not fatal to leave out, Could have means a welcome extra, and Wont have this time means deliberately postponed.
+
+Requirements are named by whole-word labels and are always referred to by label, never by position.
+
+PLAIN WORDS USED IN THIS FILE
+
+• A transformation is any step that turns raw data into the numbers a model uses, and a tier is one of the five places it can live: batch extract-transform-load (ETL), streaming ETL, a TensorFlow input pipeline, a model graph, or a serving graph.
+
+• ETL is the work of pulling data from a source, reshaping it, and loading it somewhere else, and a serving graph is the part of a model that answers live requests.
+
+• A canonical output is the single agreed name for a column or tensor that a transformation produces, and a tensor is a block of numbers arranged in a grid of one or more dimensions.
+
+• A hash is a short fingerprint computed from content so that equal content gives an equal fingerprint, and SHA-256 is one widely used hash recipe.
+
+• JSON (JavaScript Object Notation) is a plain-text format for structured data, and a JSON schema is a machine-checkable description of what a JSON file must contain.
+
+• SARIF (Static Analysis Results Interchange Format) is an open file format for findings from analysis tools, and DOT is an open text format that many programs can draw as a graph.
+
+• REST (Representational State Transfer) is a standard way for programs to call a service over the web, and CI (continuous integration) is the set of automatic checks that run whenever code changes.
+
+• A tolerance is the largest difference between two numbers that still counts as equal.
+
+SCOPE OF THE FIRST RELEASE
+
+• The first release is version 0.1.0 and it contains every Must have and Should have requirement named below.
+
+• Could have requirements may be dropped without failing the release, and Wont have this time requirements are recorded so that scope growth stays visible.
+
+THE DATA MODEL
+
+Every field name below is a whole-word snake_case name, and every record is stored as a JSON object.
+
+TransformNode
+
+• node_identifier is a stable text identifier that is unique inside one graph, and owner is the text identifier of the team or service that owns the node.
+
+• tier is one of batch_extract_transform_load, streaming_extract_transform_load, tensorflow_input_pipeline, model_graph, or serving_graph.
+
+• modality is one of tabular, text, audio, image, video, or multimodal.
+
+• inputs and outputs are lists of ColumnReference records.
+
+• frozen_state is frozen, dynamic, or unknown, where frozen means every learned constant is pinned to a stored value and dynamic means statistics are recomputed from the data in front of the node.
+
+• specification_hash is the lowercase hexadecimal SHA-256 hash of the canonical form of the node's operation graph.
+
+• operation_graph is a list of OperationStep records, and it is empty for a node whose inside cannot be seen.
+
+• source_location is a SourceLocation record with file_location and line_number, where line_number is zero when unknown.
+
+ColumnReference
+
+• canonical_identifier is the canonical output name, and data_type is a standard tensor type name such as float32, float64, int32, int64, string, boolean, or bytes.
+
+• shape is a list of whole numbers, and an empty list means a single value.
+
+OperationStep
+
+• step_identifier is unique inside the node, and operation_type is a name from the operation catalog.
+
+• parameters is a map from parameter name to a constant, and input_references lists earlier step_identifier values or canonical_identifier values.
+
+• state_asset_location is an optional location of the stored file holding a pinned constant such as a vocabulary.
+
+ParityEdge
+
+• edge_identifier is text, source_node_identifier and target_node_identifier name the two nodes joined, and verified is true only when evidence supports the edge.
+
+• relation is one of exports_to, consumes_raw, duplicates_feature, or shadows_statistics.
+
+ParityAssertion
+
+• assertion_identifier is text, and first_node_identifier and second_node_identifier name the two nodes compared.
+
+• tolerance holds absolute_difference and relative_difference, both non-negative decimals, and evaluation_mode is static_intermediate_representation or shadow_evaluation.
+
+• status is pass, warning, or fail, and evidence holds maximum_observed_difference, sample_count, random_seed, and unsupported_operation_types.
+
+Waiver
+
+• waiver_identifier is text, kind is allow_duplicate, and first_node_identifier and second_node_identifier name the two nodes covered.
+
+• owner, reason, and expires_at are all mandatory, where expires_at is a Coordinated Universal Time (UTC) timestamp in the RFC 3339 format.
+
+Finding
+
+• finding_identifier is built deterministically from the rule and the node identifiers, severity is error, warning, or note, and message is a plain sentence for humans.
+
+• rule is one of undeclared_shared_output, unverified_duplicate, numeric_mismatch, opaque_user_defined_function, expired_waiver, waiver_incomplete, waiver_too_long, dangling_edge, cycle_detected, or insufficient_sample.
+
+• node_identifiers lists the node_identifier values involved, canonical_identifier names the output involved or is empty, and waived is a boolean.
+
+TransformGraph
+
+• schema_version, tool_version, and manifest_digest are recorded, where manifest_digest is the SHA-256 hash of the manifest bytes.
+
+• nodes, edges, assertions, and waivers are lists of the records above, and canonical_outputs lists each canonical_identifier with its agreed data_type.
+
+CheckReport
+
+• schema_version, graph_digest, strict, verdict (pass or fail), exit_code, and findings are recorded.
+
+• counts holds error_count, warning_count, and note_count, and waivers_used lists the waiver_identifier values honored.
+
+DifferenceReport
+
+• base_digest and head_digest name the two graphs, and added_nodes, removed_nodes, and changed_nodes list the differences, with a changed node listing the names of the fields that changed.
+
+• new_findings and resolved_findings are lists of Finding records, and regression is true when the head has an error finding that the base lacked.
+
+Manifest
+
+• A manifest is a YAML Ain't Markup Language (YAML) or JSON file with manifest_version, pipeline_name, nodes, imports, canonical_outputs, waivers, tolerance_overrides, and sample_data.
+
+• Each import has importer, location, tier, and owner, and sample_data has location, format (csv or json_lines), row_limit, and random_seed.
+
+THE COMMANDS
+
+The program is named transform_parity_graph, every command accepts the global flags --configuration, --log_format, and --quiet, and every command prints JSON when given --format json.
+
+build
+
+• Inputs are --manifest and --output (both required), --fingerprints (an optional location of precomputed hashes), and --importer_directory (optional).
+
+• The output is one TransformGraph file, and exit code zero means built, two means invalid manifest or schema, three means a location could not be read or written, and four means an internal error.
+
+check
+
+• Inputs are --graph (required), --strict, --sample_data, --waivers, --report_output, --sarif_output, and --dot_output, and the output is a CheckReport.
+
+• Exit code zero means parity verified, one means a parity violation, two means a schema or configuration error, three means a storage error, and four means an internal error.
+
+diff
+
+• Inputs are --base and --head (both required) and --format, which is markdown, json, or sarif, and the output is a DifferenceReport.
+
+• Exit code zero means no regression, one means a regression, two means a schema error, and three means a storage error.
+
+render
+
+• Inputs are --graph and --output, and the output is a DOT file in which verified edges are solid and unverified edges are dashed.
+
+explain
+
+• Inputs are --graph and --finding_identifier, and the output is the chain of nodes, edges, and evidence behind that finding, with exit code two when the finding does not exist.
+
+serve
+
+• Inputs are --listen_address, --authentication_token_source, and --maximum_request_bytes, and the command runs the REST interface until stopped.
+
+schema
+
+• The input is --name (transform_graph, check_report, difference_report, manifest, or tool_configuration), and the output is that JSON schema.
+
+waiver_audit
+
+• Inputs are --graph and --within_days, and the exit code is one when any listed waiver has already expired and zero otherwise.
+
+THE REST INTERFACE
+
+• POST /v1/graphs/build takes a manifest and returns a TransformGraph, and POST /v1/graphs/check takes a graph and the strict setting and returns a CheckReport.
+
+• POST /v1/graphs/diff takes two graphs and returns a DifferenceReport, and GET /v1/schemas/{name} returns a JSON schema.
+
+• GET /v1/health returns the tool version and the enabled platform adapters.
+
+• An error response holds error_kind, message, and details, and maps to the same error classes as the exit codes.
+
+FUNCTIONAL REQUIREMENTS
+
+cross_tier_ownership_check (Must have)
+
+• Two or more nodes in different tiers that write the same canonical output without an exports_to edge between them are detected and reported.
+
+equivalence_resolution (Must have)
+
+• The tool pairs a static comparison of normalized operation graphs with a shadow evaluation, which runs both nodes on the same sampled inputs and compares the numbers within a tolerance.
+
+promotion_verdict (Must have)
+
+• The check fails when an unverified duplicate exists between a tensorflow_input_pipeline or batch_extract_transform_load node and a serving_graph node.
+
+opaque_function_fail_closed (Must have)
+
+• A node whose inside cannot be seen receives frozen_state unknown and, under --strict, an error finding named opaque_user_defined_function.
+
+waiver_enforcement (Must have)
+
+• A waiver is honored only with an owner, a reason, and an unexpired expires_at no further away than maximum_waiver_days.
+
+deterministic_output (Must have)
+
+• The same manifest, sample data, and configuration give byte-identical files on every platform.
+
+command_set (Must have)
+
+• The build, check, diff, and render commands work as described under The Commands.
+
+schema_publication (Must have)
+
+• Every file the tool reads or writes has a published JSON schema, and the schema command prints it.
+
+open_format_outputs (Must have)
+
+• The tool writes JSON, DOT, SARIF, and Markdown only.
+
+importer_coverage (Should have)
+
+• Importers read tf.transform exported metadata, TensorFlow SavedModel signatures, ONNX signatures, and Airflow and Beam workflow descriptions.
+
+• Importers also read scikit-learn pipeline descriptions, dbt manifests, and Apache Spark plans exported as JSON, and they read exported files only and never run a pipeline.
+
+sarif_annotations (Should have)
+
+• Each finding becomes a SARIF result located at the manifest file and line.
+
+markdown_review_summary (Should have)
+
+• The diff command can produce a short Markdown summary for a pull request, which is a proposal to merge changed code.
+
+rest_interface (Should have)
+
+• The serve command exposes the endpoints listed above.
+
+explain_and_audit_commands (Should have)
+
+• The explain and waiver_audit commands work as described.
+
+fingerprint_input (Could have)
+
+• The build command can accept a JSON file of precomputed hashes from any producer and compare each with the hash it recomputes, and it never requires such a file.
+
+signed_graphs (Could have)
+
+• The build command can sign the graph with an Ed25519 key, which is a standard digital signature recipe.
+
+live_streaming_evaluation (Wont have this time)
+
+• Evaluating a node against a live stream is postponed.
+
+NON-FUNCTIONAL REQUIREMENTS
+
+portability_requirement (Must have)
+
+• All features run on an ordinary computer with no cloud account, on Google Cloud Platform (GCP), on Amazon Web Services (AWS), and on Microsoft Azure.
+
+• Every location setting accepts gs://, s3://, abfss://, and a plain local path, and a compatibility matrix in the repository lists each platform against each feature.
+
+• A platform is listed as supported only after its tests pass on that platform.
+
+language_reach_requirement (Must have)
+
+• The first tier is the command-line JSON interface, the JSON schemas, and the REST interface, and it works from any language on the first day.
+
+• The second tier is thin official libraries for Python first, then Java, JavaScript or TypeScript, Go, and C Sharp, each holding no decision logic.
+
+• The third tier is community libraries for other languages, and a library may claim support only after it passes the shared conformance suite and matches the core exactly.
+
+core_language_requirement (Must have)
+
+• The core is written in Rust as one library and one command-line program in one crate.
+
+performance_requirement (Should have)
+
+• Building a ten thousand node graph takes under five seconds on a four-core laptop, and a static check of it takes under two seconds.
+
+• A shadow evaluation of one hundred thousand sampled rows per node pair takes under ten seconds, and peak memory stays under one gibibyte.
+
+security_requirement (Must have)
+
+• No secret is written to any log, report, or graph file, and credentials come from the environment or a platform secret store through an adapter.
+
+• The REST interface requires a bearer token, which is a secret string sent with each request, unless started with an explicit local-only flag.
+
+observability_requirement (Should have)
+
+• The program writes structured JSON logs and can export counters and timings in a standard text format.
+
+readability_requirement (Must have)
+
+• All Rust code follows The English Readable Code Commandment and passes the Annotation Verification conditions.
+
+whole_word_naming_requirement (Must have)
+
+• Every identifier is lowercase snake_case of whole English words, and every function name begins with its module name.
+
+independence_requirement (Must have)
+
+• The tool uses no code from the other five tools and runs when none of them is installed.
+
+THE OPERATION CATALOG AND NORMALIZATION
+
+• The first release catalog holds scale_to_z_score, scale_to_range, clip, logarithm, power, bucketize, vocabulary_lookup, hash_bucket, cast, fill_missing, one_hot, and resize_image.
+
+• Each entry defines its parameters, its normalization, and its numeric evaluation, and an operation outside the catalog is compared statically only and is listed in unsupported_operation_types.
+
+• Normalization drops intermediate names, sorts the operands of commutative operations, writes constants in one canonical decimal form, writes out default parameters, and fixes step order by a stable graph ordering.
+
+THE GATES IN DETAIL
+
+• Cross-tier ownership groups nodes by canonical output, and any group spanning two or more tiers without an exports_to edge yields an undeclared_shared_output error.
+
+• Equivalence resolution compares canonical forms for each pair in such a group, compares sampled numbers when the forms differ, and records a ParityAssertion.
+
+• A duplicate is verified when an assertion has status pass, or an exports_to edge links the pair, or a valid waiver covers it, and the promotion verdict is fail while any unverified duplicate remains.
+
+FAILURE MODES AND GUARDRAILS
+
+• An expired waiver is void, yields an expired_waiver error, and makes the duplicate it covered unverified again.
+
+• A waiver without an owner or an expiry yields waiver_incomplete and is ignored.
+
+• A cycle in the graph yields cycle_detected and exit code two.
+
+• A shadow evaluation with fewer rows than minimum_sample_count yields insufficient_sample as a warning, which becomes an error under --strict.
+
+• Malformed input never crashes the program and is reported as a schema error with the field path.
+
+WAIVER RULES
+
+• A waiver is written in the manifest waivers list or as a manifest comment directive whose text begins with transform_parity_graph:allow_duplicate followed by owner and expires_at values.
+
+• The default maximum_waiver_days is ninety and is set in the tool configuration, and the waiver_audit command reports waivers about to expire.
+
+OPEN-FORMAT OUTPUTS
+
+• The graph and reports are JSON, the drawing is DOT, the annotations are SARIF, and the review summary is Markdown.
+
+ACCEPTANCE CRITERIA
+
+• Two nodes in different tiers writing one canonical output with no exports_to edge make check exit with code one and name both nodes.
+
+• Two nodes with equal canonical forms give a passing static assertion and exit code zero.
+
+• Two nodes that differ only within tolerance give a passing shadow assertion.
+
+• Two nodes that differ in the standard deviation divisor give a failing shadow assertion that reports the maximum observed difference.
+
+• An opaque node under --strict makes check exit with code one, and an expired waiver makes it exit with code one and report expired_waiver.
+
+• The same inputs give byte-identical output files on all four platform types, and a malformed manifest makes build exit with code two and name the offending field.
+
+SUCCESS METRICS
+
+• Detection: every planted duplicate in the conformance suite is caught with exit code one.
+
+• Agreement: output digests are identical on all four platform types.
+
+• Onboarding: a new user reaches a verdict in under ten minutes, measured by a timed walk-through.
+
+ASSUMPTIONS AND DEPENDENCIES
+
+• An assumption is that pipelines can be exported to a described form, and a dependency is the published format of each input family.
+
+• An assumption is that sample inputs are available, and without them only static comparison is possible.
+
+OPEN QUESTIONS
+
+• Which sample file formats come after csv and json_lines, with the owner to answer by the Refinement gate.
+
+• What default tolerances suit float32 and float64, with the owner to answer by the Refinement gate.
+
+SPECIFICATION CHANGE LOG
+
+• 2026-12-23: Version one, the first version of the Specification.
