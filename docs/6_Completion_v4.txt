@@ -1,0 +1,264 @@
+6_Completion_v4.txt
+Repository: transform-parity-graph - Version 4 - 2026-12-23
+
+COMPLETION OF TRANSFORM PARITY GRAPH
+
+This file is the honest status report of the tool, and it reports only what is true on 2026-12-23.
+
+PLAIN WORDS USED IN THIS FILE
+
+• A Must have requirement is one without which the product fails, a Should have requirement is important but not fatal to leave out, and a Could have requirement is a welcome extra.
+
+• NOT BUILT means that nothing exists for the item, and untested means that code or a claim exists but no test has been run on that platform.
+
+• Continuous integration (CI) is the set of automatic checks that run whenever code changes, and a REST (Representational State Transfer) interface is a standard way for programs to call a service over the web.
+
+STATUS IN ONE SENTENCE
+
+Version 0.1.0 is built as one Rust crate with a library and a command-line program, the build, check, diff, render, explain, schema, and waiver_audit commands work on local files, optional adapters for gs://, s3://, and abfss:// locations are built behind three Cargo feature flags and were tested against free open source emulators on this computer but never against a real cloud, 41 tests pass in the default build and 46 with all features, of which 3 emulator tests run for real only when EMULATOR_TESTS is set to 1, and the REST interface, the importers, the secret store adapters, and the thin libraries are NOT BUILT.
+
+WHAT IS BUILT
+
+• The command-line program has the commands build, check, diff, render, explain, schema, and waiver_audit, the global flags --configuration, --log_format, and --quiet, and the --format flag, and every command prints JSON when given --format json where the command has such a flag.
+
+• The data model, the manifest reader for JSON and YAML, the graph builder with cycle detection, the canonical form with SHA-256 fingerprints, the operation catalog of twelve operations with numeric evaluation for eleven of them, the opaque function marker, the cross-tier ownership check, the equivalence resolution by static comparison and by shadow evaluation, the waiver registry, the promotion verdict, the graph difference, and the writers for JSON, DOT, SARIF, and Markdown.
+
+• Five JSON schemas are published in the schemas folder and printed by the schema command, for the transform graph, the check report, the difference report, the manifest, and the tool configuration, and the tool validates every graph, manifest, and configuration it reads against them.
+
+• The local filesystem storage with atomic writes is built, and the storage adapter trait that hides the platform is built.
+
+• A location parser is built, which turns gs://bucket/path, s3://bucket/path, and abfss://container@account.dfs.core.windows.net/path into a platform, a container, an account, and an object path, and refuses empty paths, trailing slashes, empty segments, dotted segments, backslashes, and control characters.
+
+• Optional storage adapters are built for all three clouds behind the Cargo feature flags google_cloud, amazon_web_services, and microsoft_azure, using the object_store crate with each platform's standard credential search, with read, write, and exists, with the input size ceiling applied by asking for the object size before downloading it, and with every failure mapped to the storage error and exit code three.
+
+• The default build has no new dependency and behaves as before, except that the refusal message for a cloud location now says that this build has no adapter and names the feature to turn on.
+
+• Emulator tests are built in tests/emulator_storage.rs for the three adapters, with a small helper in tests/support/emulator_admin.py, and they run only when EMULATOR_TESTS is set to 1 and the emulators are running.
+
+• The Google adapter reads the standard variable STORAGE_EMULATOR_HOST, and when it is set, the adapter talks to that host without signing requests, and when it is unset nothing changes.
+
+• Structured JSON log lines on the error stream are built.
+
+• A conformance suite of 14 cases is committed in the conformance folder, with example inputs and byte-exact expected graphs, reports, and exit codes, and a test replays every case twice.
+
+• The Rust code follows The English Readable Code Commandment, with a comment carrying a Purpose clause above every line of code, and the checker reports zero violations on every source and test file.
+
+WHAT IS NOT BUILT
+
+• The secret provider adapters for Google Secret Manager, Amazon Secrets Manager, and Azure Key Vault are NOT BUILT, and credentials come only from each platform's standard search through environment variables, credential files, and attached service identities.
+
+• A list operation on the storage trait is NOT BUILT, because the trait has no such operation and nothing in the tool lists a folder.
+
+• The form abfss://container/path with the account read from the environment, private endpoints, and sovereign clouds are NOT BUILT.
+
+• The cloud storage adapters have never been run against a real Google Cloud, Amazon Web Services, or Microsoft Azure service, so they are untested against any real cloud, and the Google write path was not run against anything, because the Google emulator refuses that style of write, and a default build still refuses cloud locations with exit code three.
+
+• The serve command and the REST interface are NOT BUILT, and the command accepts its flags and then says so with exit code two.
+
+• The importers for tf.transform metadata, SavedModel, ONNX, Airflow, Beam, scikit-learn, dbt, and Spark are NOT BUILT, and a manifest that lists imports is refused with exit code two.
+
+• The --fingerprints input of the build command, which is a Could have item, is NOT BUILT, and signing a graph with Ed25519, also a Could have item, is NOT BUILT.
+
+• The counters export in a standard text format, and the timing of each phase, are NOT BUILT.
+
+• The thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp are NOT BUILT.
+
+• No test has been run on Google Cloud Platform, Amazon Web Services, or Microsoft Azure, and no platform run of the conformance suite has been made except on one local Linux computer and, for the cloud forms, on a simulated in-memory store and on three local emulators.
+
+• Fuzzing was not run, and a mechanical checker of whole-word identifier names was not built, so the naming was checked by reading and by searching for short names.
+
+• The 100 percent reading of The Specification is therefore not reached, and the Must have items for portability and language reach are only partly met.
+
+TEST RESULTS
+
+• The command cargo test with the default features ran 41 tests across seven test files and all 41 passed, with none failing and none skipped.
+
+◦ The core logic file has 12 tests, the graph and check file has 10 tests, the command outputs file has 2 tests, the conformance replay file has 1 test that replays 14 cases twice with no change to any expected file, the property file has 5 tests of 48 random cases each, the boundary file has 8 tests, and the location parsing file has 3 tests.
+
+• The command cargo test --all-features ran 46 tests across nine test files and all 46 passed, and the same command with EMULATOR_TESTS set to 1 also passed all 46, with the 3 emulator tests really talking to the emulators.
+
+◦ The boundary file has 7 tests there, because the one test that proves the default build refuses well-formed cloud locations is compiled only without a cloud feature, and the cloud translation file adds 3 tests.
+
+◦ The three cloud translation tests run the real command line code over simulated gs://, s3://, and abfss:// locations backed by an in-memory store for three conformance cases, check the exit code and the graph and report bytes against the committed local files, check with a hand-written fake exactly which paths are requested, and check the mapping of a missing object, a refused request, an oversized object, and a bad location to exit code three.
+
+◦ The three emulator tests, one per platform, each write and read back 3000 bytes holding every byte value, check existence true and false, check that a missing object gives the storage error with exit code three, check that an object larger than the limit is refused, and run the build and check commands on three conformance cases with the manifest and graph held in the emulator, and they compare the graph and report bytes with the committed local files, and all three passed in about one second.
+
+◦ The emulators were Amazon S3 by moto 5.2.7, Google Cloud Storage by fake-gcs-server 1.56.1, and Azure Blob Storage by Azurite 3.38.0, and without EMULATOR_TESTS set to 1 each of the three prints a skip note and passes.
+
+◦ For Google the input and graph were seeded through the emulator's own JSON upload interface and the report was written locally, because fake-gcs-server 1.56.1 refuses the style of write that the adapter sends, so the Google write path was not exercised at all.
+
+◦ The release program built with all features was also run by hand against the three emulators on the income_divisor_mismatch case, and the check report was byte-identical to the local report for all three, as shown in the Demonstration document.
+
+◦ The one text that differs between the cloud outputs and the committed local files is the manifest location recorded in the graph and the graph digest quoted in the report, and the test swaps exactly those two and compares every other byte.
+
+• The commands cargo build --release and cargo build --release --all-features both finished, and each of the three feature flags was also built alone with cargo build.
+
+• The commands cargo clippy --all-targets and cargo clippy --all-targets --all-features both reported no warnings, also after the emulator tests were added.
+
+• The English Readable Code checker reported 0 violations on every Rust file in src and tests, and no file has more than 500 lines and no function has more than 50 lines.
+
+• The release program was run on the committed conformance cases and on a generated ten thousand node graph in the first build, and after this change it was run again on a conformance case, where the graph was byte-identical to the committed file, and on malformed and well-formed cloud locations, as shown in the Demonstration document.
+
+• These results are from one run on one computer, and a ten-percent style partial run was not used, since the whole suite was run.
+
+MEASURED PERFORMANCE
+
+• On a laptop with an Intel Core i7-12700H, 20 logical cores, and 31 gibibytes of memory, a ten thousand node build took 0.48 to 0.64 seconds, a static check of it took 0.30 to 0.43 seconds, and a shadow evaluation of one pair on one hundred thousand rows took 0.07 to 0.10 seconds and the three runs peaked at about 138, 91, and 81 megabytes of memory respectively.
+
+• These meet the targets of The Specification on that machine, but the machine is not the four-core laptop named there, and the runs were single manual runs.
+
+KNOWN LIMITS
+
+• Shadow evaluation covers only the eleven operations that have a numeric evaluation, and every pair that uses resize_image or an operation outside the catalog gets a warning and stays unverified.
+
+• Each catalog operation reads exactly one input column, and operations that combine columns are not in the first catalog.
+
+• Steps of a node must be listed so that a step comes after the steps it reads, or else it is treated as reading an outside column and the evaluation reports a missing column.
+
+• The tool compares recipes and sample numbers, and it does not watch live data and does not run any pipeline.
+
+• The state_asset_location of a step is part of the fingerprint, but the file it names is never read, so a vocabulary must be written inside the parameters to be evaluated.
+
+• A passing result means agreement on the sample rows within the tolerance, and it is not a proof for all data.
+
+• The default tolerances are starting values and were not tuned on real pipelines.
+
+• The line number in a finding is found by searching the manifest text for the node_identifier key, and it is zero when several nodes are written on one line.
+
+COMPATIBILITY MATRIX
+
+The matrix lists each platform against each feature, and a platform is marked supported only after its tests pass on that platform.
+
+• Open source software on the user's own machine: the commands build, check, diff, render, explain, schema, and waiver_audit, JSON output, DOT output, SARIF output, Markdown output, and local storage are built and tested, on one Linux computer only, so other operating systems are untested.
+
+• Google Cloud Platform: the storage adapter is BUILT behind the feature google_cloud, it was tested against the free open source emulator fake-gcs-server 1.56.1 on this computer, and its limits are that the emulator refuses the write style the adapter sends so the write path is untested, the emulator needs no credentials and so the credential search and request signing were not exercised, and the real-cloud tests were NOT RUN so the adapter is untested against the real cloud, the secret adapter is NOT BUILT, and the tool is not marked supported.
+
+• Amazon Web Services: the storage adapter is BUILT behind the feature amazon_web_services, it was tested against the free open source emulator moto 5.2.7 on this computer, and its limits are that the emulator does not check request signatures, so the signing and credential search were not verified, and the real-cloud tests were NOT RUN so the adapter is untested against the real cloud, the secret adapter is NOT BUILT, and the tool is not marked supported.
+
+• Microsoft Azure: the storage adapter is BUILT behind the feature microsoft_azure, it was tested against the free open source emulator Azurite 3.38.0 on this computer, and its limits are that Azurite offers only the blob endpoint and not the dfs endpoint, so the abfss form was tested through the blob endpoint with the development account and its published development key, and hierarchical namespace behavior is untested, and the real-cloud tests were NOT RUN so the adapter is untested against the real cloud, the secret adapter is NOT BUILT, and the tool is not marked supported.
+
+• The credential search of each platform, the signing of requests by Amazon and Google, and the behavior on a real network were not exercised, because no cloud account was used and the emulators do not check them.
+
+• Because the program is a plain program with no vendor library, it may run inside any of the three clouds, but that is a hope and not a test result.
+
+MUST HAVE REQUIREMENTS, ONE BY ONE
+
+• cross_tier_ownership_check: built and tested.
+
+• equivalence_resolution: built and tested.
+
+• promotion_verdict: built and tested.
+
+• opaque_function_fail_closed: built and tested.
+
+• waiver_enforcement: built and tested, with owner, reason, expiry, and the maximum lifetime.
+
+• deterministic_output: built, and tested by byte-exact conformance replay run twice on one platform, while the agreement across four platforms is untested.
+
+• command_set: built and tested.
+
+• schema_publication: partly met, because the five schemas of the tool's own JSON files are published and enforced, while the waiver list file and the sample data file have no schema, and SARIF, DOT, and Markdown are external formats.
+
+• open_format_outputs: built, and only JSON, DOT, SARIF, and Markdown are written.
+
+• portability_requirement: partly met, because only the open source software path is tested, and the three cloud storage adapters exist, were tested against local emulators, and are untested against any real cloud, and the secret adapters are NOT BUILT.
+
+• language_reach_requirement: partly met, because the first tier of the command-line JSON interface and the schemas exists, while the REST interface and the thin libraries are NOT BUILT.
+
+• core_language_requirement: met, one Rust crate with one library and one program.
+
+• security_requirement: partly met, because no secret is read, written, or logged and input sizes are limited, while the secret store adapters and the bearer token of the REST interface are NOT BUILT.
+
+• readability_requirement: met as measured by the checker.
+
+• whole_word_naming_requirement: met as far as reading and searching can show.
+
+• independence_requirement: met, because no code, library, or file format from the other five tools is used.
+
+SHOULD HAVE AND COULD HAVE REQUIREMENTS
+
+• sarif_annotations, markdown_review_summary, and explain_and_audit_commands are built and tested.
+
+• importer_coverage and rest_interface are NOT BUILT.
+
+• performance_requirement is measured on one machine, and observability_requirement is partly built, with the JSON logs built and the counters export NOT BUILT.
+
+• fingerprint_input and signed_graphs, both Could have, are NOT BUILT.
+
+DEFINITION OF DONE FOR THE FIRST RELEASE, VERSION 0.1.0
+
+The first release is done only when every item below is true, and the status of each is stated.
+
+• Every Must have and Should have requirement in The Specification is implemented: not true, see the lists above.
+
+• The build, check, diff, render, explain, schema, and waiver_audit commands work as described: true, and the serve command is NOT BUILT.
+
+• The tests pass in both the Chicago style and the London style: true, 41 tests with the default features and 46 with all features.
+
+• The conformance suite passes and output digests match on a plain computer, Google Cloud Platform, Amazon Web Services, and Microsoft Azure: not true, only the plain computer was run, and the cloud forms were simulated with an in-memory store and run against three local emulators.
+
+• The compatibility matrix is filled from those runs: the matrix is filled honestly, with three platforms untested.
+
+• The JSON schemas are published and every file the tool reads or writes validates against its schema: partly true, see schema_publication.
+
+• The performance targets are measured and reported: true for one machine.
+
+• All Rust code passes the Annotation Verification conditions and the whole-word naming checks: true for the English Readable Code checker, and the naming was checked by reading.
+
+• The Python library passes the whole conformance suite: not true, the library is NOT BUILT.
+
+• User documentation and developer documentation exist, and the front page file of the repository exists: true, the README has build and usage instructions.
+
+• The license is Apache-2.0 and the version is 0.1.0: true, and the version was kept at 0.1.0 on purpose, because the version is written into every graph and every report, and a new version would change every byte of the conformance expectations.
+
+• The security review is done and no secret appears in any log or output: not true, no formal security review was done, although the tool handles no secret.
+
+• The Demonstration gate is passed and the results are compared with the success measures: partly, see the Demonstration document.
+
+• The documents are updated to the next version, and superseded versions are moved to the archive folder: true for the Pseudocode, the Refinement, the Completion, and the Demonstration, which are now at version three.
+
+WHAT REMAINS TO BE DONE
+
+• Find a way to test the Google write path, and run the storage adapters against a real bucket on Google Cloud Platform, Amazon Web Services, and Microsoft Azure with the owner accounts, run the conformance suite on each, and record the results in the matrix, and build the secret adapters.
+
+• Build the serve command and the REST interface, and the bearer token check.
+
+• Build the importers, starting with tf.transform metadata and scikit-learn pipeline descriptions.
+
+• Build the Python library first and the other thin libraries after it, and make each pass the conformance suite.
+
+• Build the fingerprints input, the counters export, and fuzzing, and tune the default tolerances on real pipelines.
+
+• Keep the announcing paper current, which is now at version three and states the cloud and emulator status.
+
+HOW PARTIAL RESULTS ARE REPORTED
+
+• A small test run is reported as a small test run, and here the whole suite was run, once, on one computer.
+
+• A platform is reported with what was tested, and the three cloud platforms were tested only against local emulators and not against the real clouds.
+
+COMPLETION CHANGE LOG
+
+• 2026-12-23: Version one, written when nothing had been built.
+
+• 2026-12-23: Version two, written after version 0.1.0 was built and tested on one computer.
+
+• 2026-12-23: Version three, written after the optional cloud storage adapters were built.
+
+• 2026-12-23: Version four, written after the three adapters were tested against moto, fake-gcs-server, and Azurite.
+
+DEFECTS FOUND AND FIXED, EARLIER CHANGE
+
+• The size ceiling for inputs was applied only after a whole file was read into memory, and the trait now has a limited read so that an adapter can check the size first, which the cloud adapter does, while the local adapter keeps its earlier behavior.
+
+• During the build a release program with all features was run once on gs://bucket/manifest.json with no credentials set, which was a slip against the rule of making no cloud call, because a well-formed location in that build really does try to reach the service, and it ended with exit code three and a failure message, and nothing was read, written, or printed that could be a credential.
+
+• The tests were changed so that no test with all features touches a well-formed cloud location through the real adapters, and since the emulator change only the three emulator tests do, only when EMULATOR_TESTS is set to 1, and only against the loopback addresses of the emulators.
+
+DEFECT FOUND AND FIXED IN THE EMULATOR CHANGE
+
+• The Google adapter could not be pointed at a local emulator, since object_store does not read the standard variable STORAGE_EMULATOR_HOST, and the adapter now reads it, and the default build and the unset case are unchanged.
+
+• The tests found no defect in the Amazon adapter or the Azure adapter, and no other defect in the tool.
+
+• The emulator tests never run a real cloud, and the only network endpoints they use are the three loopback addresses.
