@@ -96,6 +96,7 @@ The five JSON schemas are in `schemas/` and are printed by `transform_parity_gra
 | [Refinement](docs/5_Refinement_v2.txt) | what was measured and decided, and the gate checklist |
 | [Completion](docs/6_Completion_v2.txt) | the honest status report |
 | [Demonstration](docs/7_Demonstration_v2.txt) | the real commands that were run and their output |
+| [Announcing paper](paper/transform_parity_graph_paper_v1.txt) | the scientific paper that announces version 0.1.0 |
 
 ## How it is built
 
