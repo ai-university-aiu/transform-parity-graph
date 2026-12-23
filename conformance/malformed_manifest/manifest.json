@@ -1,0 +1,39 @@
+{
+  "manifest_version": "1",
+  "nodes": [
+    {
+      "inputs": [
+        {
+          "canonical_identifier": "age",
+          "data_type": "int64"
+        }
+      ],
+      "node_identifier": "training_age_bucket",
+      "operation_graph": [
+        {
+          "input_references": [
+            "age"
+          ],
+          "operation_type": "bucketize",
+          "parameters": {
+            "boundaries": [
+              30,
+              45,
+              60
+            ]
+          },
+          "step_identifier": "bucket_a"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "age_bucket",
+          "data_type": "float64"
+        }
+      ],
+      "owner": "data_team",
+      "tier": "not_a_tier"
+    }
+  ],
+  "pipeline_name": "malformed_manifest"
+}

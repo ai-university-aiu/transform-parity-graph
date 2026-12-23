@@ -1,0 +1,1 @@
+A waiver with an owner, a reason, and an end date forty days away covers the known duplicate, so the exit code is zero and the waiver is listed as used.

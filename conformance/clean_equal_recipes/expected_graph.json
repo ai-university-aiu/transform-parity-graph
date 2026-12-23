@@ -1,0 +1,110 @@
+{
+  "assertions": [],
+  "canonical_outputs": [
+    {
+      "canonical_identifier": "age_bucket",
+      "data_type": "float64"
+    }
+  ],
+  "edges": [
+    {
+      "edge_identifier": "duplicates_feature:serving_age_bucket:training_age_bucket:age_bucket",
+      "relation": "duplicates_feature",
+      "source_node_identifier": "serving_age_bucket",
+      "target_node_identifier": "training_age_bucket",
+      "verified": true
+    }
+  ],
+  "manifest_digest": "e12229bccb0ad2e4e8c60c73689422ee4b3d54818348042b54b435b2e41e9a95",
+  "nodes": [
+    {
+      "frozen_state": "dynamic",
+      "inputs": [
+        {
+          "canonical_identifier": "age",
+          "data_type": "int64",
+          "shape": []
+        }
+      ],
+      "modality": "tabular",
+      "node_identifier": "serving_age_bucket",
+      "operation_graph": [
+        {
+          "input_references": [
+            "age"
+          ],
+          "operation_type": "bucketize",
+          "parameters": {
+            "boundaries": [
+              30,
+              45,
+              60
+            ]
+          },
+          "step_identifier": "bucket_b"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "age_bucket",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "owner": "platform_team",
+      "source_location": {
+        "file_location": "conformance/clean_equal_recipes/manifest.json",
+        "line_number": 44
+      },
+      "specification_hash": "28a6cbba6728b53cc3537e052e3085a046d3897b4b430a8a259a5df1f50c40af",
+      "tier": "serving_graph"
+    },
+    {
+      "frozen_state": "dynamic",
+      "inputs": [
+        {
+          "canonical_identifier": "age",
+          "data_type": "int64",
+          "shape": []
+        }
+      ],
+      "modality": "tabular",
+      "node_identifier": "training_age_bucket",
+      "operation_graph": [
+        {
+          "input_references": [
+            "age"
+          ],
+          "operation_type": "bucketize",
+          "parameters": {
+            "boundaries": [
+              30,
+              45,
+              60
+            ]
+          },
+          "step_identifier": "bucket_a"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "age_bucket",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "owner": "data_team",
+      "source_location": {
+        "file_location": "conformance/clean_equal_recipes/manifest.json",
+        "line_number": 11
+      },
+      "specification_hash": "28a6cbba6728b53cc3537e052e3085a046d3897b4b430a8a259a5df1f50c40af",
+      "tier": "tensorflow_input_pipeline"
+    }
+  ],
+  "pipeline_name": "clean_equal_recipes",
+  "schema_version": "1.0.0",
+  "tolerance_overrides": {},
+  "tool_version": "0.1.0",
+  "waivers": []
+}

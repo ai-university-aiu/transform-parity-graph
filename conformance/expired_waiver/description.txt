@@ -1,0 +1,1 @@
+A waiver that ended before the current time is void, the duplicate is unverified again, and the check reports expired_waiver with exit code one.

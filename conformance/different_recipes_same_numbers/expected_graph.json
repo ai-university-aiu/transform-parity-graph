@@ -1,0 +1,109 @@
+{
+  "assertions": [],
+  "canonical_outputs": [
+    {
+      "canonical_identifier": "income_clean",
+      "data_type": "float64"
+    }
+  ],
+  "edges": [
+    {
+      "edge_identifier": "duplicates_feature:serving_income_fill:training_income_clip:income_clean",
+      "relation": "duplicates_feature",
+      "source_node_identifier": "serving_income_fill",
+      "target_node_identifier": "training_income_clip",
+      "verified": false
+    }
+  ],
+  "manifest_digest": "ba36a199998aa9c36889c943b01d9099406003e0484e48aeb0bcbaa54254fd28",
+  "nodes": [
+    {
+      "frozen_state": "dynamic",
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "modality": "tabular",
+      "node_identifier": "serving_income_fill",
+      "operation_graph": [
+        {
+          "input_references": [
+            "income"
+          ],
+          "operation_type": "fill_missing",
+          "parameters": {
+            "value": 0
+          },
+          "step_identifier": "income_clean"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "income_clean",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "owner": "platform_team",
+      "source_location": {
+        "file_location": "conformance/different_recipes_same_numbers/manifest.json",
+        "line_number": 41
+      },
+      "specification_hash": "a8f36503a19db8b15d137f55fbcfa376ec5699532586400ec5a31197b9d870d3",
+      "tier": "serving_graph"
+    },
+    {
+      "frozen_state": "dynamic",
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "modality": "tabular",
+      "node_identifier": "training_income_clip",
+      "operation_graph": [
+        {
+          "input_references": [
+            "income"
+          ],
+          "operation_type": "clip",
+          "parameters": {
+            "maximum": 1000000000,
+            "minimum": 0
+          },
+          "step_identifier": "income_clean"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "income_clean",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "owner": "data_team",
+      "source_location": {
+        "file_location": "conformance/different_recipes_same_numbers/manifest.json",
+        "line_number": 11
+      },
+      "specification_hash": "b7ad0539d5e377a927f6beb1c0317a15ebe288d6ac465972a6cd7a40d2c1f832",
+      "tier": "tensorflow_input_pipeline"
+    }
+  ],
+  "pipeline_name": "different_recipes_same_numbers",
+  "sample_data": {
+    "format": "csv",
+    "location": "conformance/different_recipes_same_numbers/sample.csv",
+    "random_seed": 7,
+    "row_limit": 0
+  },
+  "schema_version": "1.0.0",
+  "tolerance_overrides": {},
+  "tool_version": "0.1.0",
+  "waivers": []
+}

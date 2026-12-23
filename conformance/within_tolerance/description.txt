@@ -1,0 +1,1 @@
+Two exponents differ by one part in ten trillion, which is inside the float64 tolerance, so the shadow evaluation passes and the exit code is zero.

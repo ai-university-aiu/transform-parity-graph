@@ -1,0 +1,1 @@
+An exports_to edge declares that the training output is handed to serving on purpose, so the shared output is not a hidden duplicate and the exit code is zero.

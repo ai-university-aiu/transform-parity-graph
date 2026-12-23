@@ -1,0 +1,15 @@
+{
+  "assertions": [],
+  "counts": {
+    "error_count": 0,
+    "note_count": 0,
+    "warning_count": 0
+  },
+  "exit_code": 0,
+  "findings": [],
+  "graph_digest": "de90720d48a8151caa28507ae8d58bd622c32a64b51848bf187b51b376d25b51",
+  "schema_version": "1.0.0",
+  "strict": false,
+  "verdict": "pass",
+  "waivers_used": []
+}

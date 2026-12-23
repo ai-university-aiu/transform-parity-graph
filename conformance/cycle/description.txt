@@ -1,0 +1,1 @@
+Two edges send data around in a circle, so build refuses with cycle_detected and exit code two.

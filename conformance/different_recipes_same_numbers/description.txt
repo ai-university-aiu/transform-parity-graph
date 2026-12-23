@@ -1,0 +1,1 @@
+Two different recipes give the same numbers on the sample, so the shadow evaluation passes and the exit code is zero.

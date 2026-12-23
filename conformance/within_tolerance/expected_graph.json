@@ -1,0 +1,108 @@
+{
+  "assertions": [],
+  "canonical_outputs": [
+    {
+      "canonical_identifier": "income_root",
+      "data_type": "float64"
+    }
+  ],
+  "edges": [
+    {
+      "edge_identifier": "duplicates_feature:serving_root:training_root:income_root",
+      "relation": "duplicates_feature",
+      "source_node_identifier": "serving_root",
+      "target_node_identifier": "training_root",
+      "verified": false
+    }
+  ],
+  "manifest_digest": "247b4ac538d91a5365bd407d288e2ace0177260acf8b9c1000f84dd38060925e",
+  "nodes": [
+    {
+      "frozen_state": "dynamic",
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "modality": "tabular",
+      "node_identifier": "serving_root",
+      "operation_graph": [
+        {
+          "input_references": [
+            "income"
+          ],
+          "operation_type": "power",
+          "parameters": {
+            "exponent": 0.5000000000001
+          },
+          "step_identifier": "income_root"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "income_root",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "owner": "platform_team",
+      "source_location": {
+        "file_location": "conformance/within_tolerance/manifest.json",
+        "line_number": 40
+      },
+      "specification_hash": "60a4724004ea37dc28c006144ff3bed11ef05090d05d2aaa6a3765f1f8212831",
+      "tier": "serving_graph"
+    },
+    {
+      "frozen_state": "dynamic",
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "modality": "tabular",
+      "node_identifier": "training_root",
+      "operation_graph": [
+        {
+          "input_references": [
+            "income"
+          ],
+          "operation_type": "power",
+          "parameters": {
+            "exponent": 0.5
+          },
+          "step_identifier": "income_root"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "income_root",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "owner": "data_team",
+      "source_location": {
+        "file_location": "conformance/within_tolerance/manifest.json",
+        "line_number": 11
+      },
+      "specification_hash": "c325708ba316be0c94e1ee0dede15cf61ad829509f9ec9a4dba14d823c88041f",
+      "tier": "tensorflow_input_pipeline"
+    }
+  ],
+  "pipeline_name": "within_tolerance",
+  "sample_data": {
+    "format": "csv",
+    "location": "conformance/within_tolerance/sample.csv",
+    "random_seed": 7,
+    "row_limit": 0
+  },
+  "schema_version": "1.0.0",
+  "tolerance_overrides": {},
+  "tool_version": "0.1.0",
+  "waivers": []
+}

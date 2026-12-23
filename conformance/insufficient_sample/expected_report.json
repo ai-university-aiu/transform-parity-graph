@@ -1,0 +1,71 @@
+{
+  "assertions": [
+    {
+      "assertion_identifier": "assertion:income_scaled:serving_income_scaler:training_income_scaler",
+      "canonical_identifier": "income_scaled",
+      "evaluation_mode": "shadow_evaluation",
+      "evidence": {
+        "maximum_observed_difference": 0.0,
+        "random_seed": 7,
+        "sample_count": 10,
+        "unsupported_operation_types": []
+      },
+      "first_node_identifier": "serving_income_scaler",
+      "second_node_identifier": "training_income_scaler",
+      "status": "warning",
+      "tolerance": {
+        "absolute_difference": 1e-12,
+        "relative_difference": 1e-9
+      }
+    }
+  ],
+  "counts": {
+    "error_count": 2,
+    "note_count": 0,
+    "warning_count": 1
+  },
+  "exit_code": 1,
+  "findings": [
+    {
+      "canonical_identifier": "income_scaled",
+      "finding_identifier": "insufficient_sample:serving_income_scaler+training_income_scaler:income_scaled",
+      "message": "serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) could not be compared on income_scaled: only 10 sample rows are available and at least 100 are needed to compare numbers",
+      "node_identifiers": [
+        "serving_income_scaler",
+        "training_income_scaler"
+      ],
+      "rule": "insufficient_sample",
+      "severity": "warning",
+      "waived": false
+    },
+    {
+      "canonical_identifier": "income_scaled",
+      "finding_identifier": "undeclared_shared_output:serving_income_scaler+training_income_scaler:income_scaled",
+      "message": "serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) both write income_scaled with no exports_to edge between them and no proof that they agree",
+      "node_identifiers": [
+        "serving_income_scaler",
+        "training_income_scaler"
+      ],
+      "rule": "undeclared_shared_output",
+      "severity": "error",
+      "waived": false
+    },
+    {
+      "canonical_identifier": "income_scaled",
+      "finding_identifier": "unverified_duplicate:serving_income_scaler+training_income_scaler:income_scaled",
+      "message": "serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) duplicate income_scaled between a training-side tier and the serving graph without verification",
+      "node_identifiers": [
+        "serving_income_scaler",
+        "training_income_scaler"
+      ],
+      "rule": "unverified_duplicate",
+      "severity": "error",
+      "waived": false
+    }
+  ],
+  "graph_digest": "3fb8532f546e4dd46f183dbbfe15202e43f7be2289cc1a9bceeee8dd0cead880",
+  "schema_version": "1.0.0",
+  "strict": false,
+  "verdict": "fail",
+  "waivers_used": []
+}

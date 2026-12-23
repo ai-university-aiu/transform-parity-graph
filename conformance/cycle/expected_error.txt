@@ -1,0 +1,1 @@
+error: cycle_detected: the exports_to and consumes_raw edges loop back on themselves

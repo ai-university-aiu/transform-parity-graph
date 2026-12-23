@@ -1,0 +1,1 @@
+Two tiers write age_bucket with the same recipe written with different step names, so the static comparison passes and the exit code is zero.

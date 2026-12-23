@@ -1,0 +1,118 @@
+{
+  "assertions": [],
+  "canonical_outputs": [
+    {
+      "canonical_identifier": "income_scaled",
+      "data_type": "float64"
+    }
+  ],
+  "edges": [
+    {
+      "edge_identifier": "duplicates_feature:serving_income_scaler:training_income_scaler:income_scaled",
+      "relation": "duplicates_feature",
+      "source_node_identifier": "serving_income_scaler",
+      "target_node_identifier": "training_income_scaler",
+      "verified": false
+    }
+  ],
+  "manifest_digest": "3c8c27182917bfb96e5882fcbf3181e7439d15c8b86e9c3b3ebf28aa3cc558ed",
+  "nodes": [
+    {
+      "frozen_state": "dynamic",
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "modality": "tabular",
+      "node_identifier": "serving_income_scaler",
+      "operation_graph": [
+        {
+          "input_references": [
+            "income"
+          ],
+          "operation_type": "scale_to_z_score",
+          "parameters": {
+            "divisor": "population"
+          },
+          "step_identifier": "income_scaled"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "income_scaled",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "owner": "platform_team",
+      "source_location": {
+        "file_location": "conformance/expired_waiver/manifest.json",
+        "line_number": 40
+      },
+      "specification_hash": "33cc1c7cd8fd10a86616dde294ee3d6cba8d4daac7666b7c183178a9324e0f34",
+      "tier": "serving_graph"
+    },
+    {
+      "frozen_state": "dynamic",
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "modality": "tabular",
+      "node_identifier": "training_income_scaler",
+      "operation_graph": [
+        {
+          "input_references": [
+            "income"
+          ],
+          "operation_type": "scale_to_z_score",
+          "parameters": {
+            "divisor": "sample"
+          },
+          "step_identifier": "income_scaled"
+        }
+      ],
+      "outputs": [
+        {
+          "canonical_identifier": "income_scaled",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "owner": "data_team",
+      "source_location": {
+        "file_location": "conformance/expired_waiver/manifest.json",
+        "line_number": 11
+      },
+      "specification_hash": "cf7cbe5a89356a8f665a5b23c50f7074338bd1a8432b41f57a487fc7ce0cc981",
+      "tier": "tensorflow_input_pipeline"
+    }
+  ],
+  "pipeline_name": "expired_waiver",
+  "sample_data": {
+    "format": "csv",
+    "location": "conformance/expired_waiver/sample.csv",
+    "random_seed": 7,
+    "row_limit": 0
+  },
+  "schema_version": "1.0.0",
+  "tolerance_overrides": {},
+  "tool_version": "0.1.0",
+  "waivers": [
+    {
+      "expires_at": "2026-01-01T00:00:00Z",
+      "first_node_identifier": "serving_income_scaler",
+      "kind": "allow_duplicate",
+      "owner": "platform_team",
+      "reason": "The serving divisor is being migrated",
+      "second_node_identifier": "training_income_scaler",
+      "waiver_identifier": "accept_income_divisor"
+    }
+  ]
+}

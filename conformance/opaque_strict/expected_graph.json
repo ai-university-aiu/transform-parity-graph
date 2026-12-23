@@ -1,0 +1,45 @@
+{
+  "assertions": [],
+  "canonical_outputs": [
+    {
+      "canonical_identifier": "legacy_score",
+      "data_type": "float64"
+    }
+  ],
+  "edges": [],
+  "manifest_digest": "ded8c28b829887fc80512909f0d9ff6b04173c0c9c0c1f7910316c5096edb756",
+  "nodes": [
+    {
+      "frozen_state": "unknown",
+      "inputs": [
+        {
+          "canonical_identifier": "income",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "modality": "tabular",
+      "node_identifier": "legacy_user_function",
+      "operation_graph": [],
+      "outputs": [
+        {
+          "canonical_identifier": "legacy_score",
+          "data_type": "float64",
+          "shape": []
+        }
+      ],
+      "owner": "platform_team",
+      "source_location": {
+        "file_location": "conformance/opaque_strict/manifest.json",
+        "line_number": 11
+      },
+      "specification_hash": "c9c4a43f6038c11bfbef05a52e451a5c8c4f5ae2f275b939fa286c2cfd6403b9",
+      "tier": "model_graph"
+    }
+  ],
+  "pipeline_name": "opaque_strict",
+  "schema_version": "1.0.0",
+  "tolerance_overrides": {},
+  "tool_version": "0.1.0",
+  "waivers": []
+}

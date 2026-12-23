@@ -1,0 +1,1 @@
+The sample holds only ten rows, fewer than the minimum of one hundred, so the numbers are not compared; the pair stays unverified and the check reports insufficient_sample.
