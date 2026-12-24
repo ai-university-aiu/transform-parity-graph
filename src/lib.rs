@@ -80,6 +80,8 @@ pub mod schema_registry;
 pub mod schema_validator;
 // Declare the storage adapter module - Purpose: Hide which platform holds a file
 pub mod storage_adapter;
+// Declare the strict YAML module - Purpose: Read every YAML text through one reader that refuses repeated keys
+pub mod strict_yaml;
 // Declare the timestamp module - Purpose: Read RFC 3339 times
 pub mod timestamp;
 // Declare the waiver registry module - Purpose: Judge waivers
