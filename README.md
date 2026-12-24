@@ -113,6 +113,8 @@ The virtual environment's `bin` folder must be on `PATH` because the run script 
 
 The adapters are pointed at the emulators with each platform's own variables: `AWS_ENDPOINT`, `AWS_ALLOW_HTTP`, and dummy keys for Amazon, `STORAGE_EMULATOR_HOST=127.0.0.1:4443` for Google, and `AZURE_STORAGE_USE_EMULATOR=true` for Azure, which uses Azurite's published development account and key.
 
+**Safety note for `STORAGE_EMULATOR_HOST`:** this setting is for local test emulators only. When it is set, the Google adapter skips the real credential search, sends an empty credential and allows plain http to whatever address it names. Never set it in production, in a shared environment, or with real data, and point it only at a local address such as `127.0.0.1`. When it is absent or blank, nothing changes.
+
 The test helper `tests/support/emulator_admin.py` needs `python3`, creates and deletes one bucket per run, and also holds the small forwarder that adds the `ETag` and `Last-Modified` reply headers the testbench omits and real Google sends. The testbench write test writes through the adapter, reads back through the adapter and the testbench's JSON interface, and runs `build` and `check` with every output written into the testbench.
 
 Emulator limits: fake-gcs-server refuses the style of write the adapter sends, the testbench does not implement the XML-style delete, list, or resumable upload (so those adapter paths are untested) and omits two reply headers, so its write test uses the forwarder, real Google is not tested, moto and the two Google emulators do not check credentials or signatures, and Azurite has no dfs endpoint, so the abfss form is tested through the blob endpoint.
