@@ -21,7 +21,7 @@
 
 Version **0.1.0** is built in Rust as one crate with a library and a command-line program.
 
-The commands `build`, `check`, `diff`, `render`, `explain`, `schema`, and `waiver_audit` work on local files, **41 tests pass** in the default build and **46 with all features** (Chicago style, London style, property tests, and a 14-case conformance replay), and the code passes the English Readable Code checker with zero violations.
+The commands `build`, `check`, `diff`, `render`, `explain`, `schema`, and `waiver_audit` work on local files, **41 tests pass** in the default build and **48 with all features** (Chicago style, London style, property tests, and a 14-case conformance replay), and the code passes the English Readable Code checker with zero violations.
 
 ### What is NOT BUILT in 0.1.0
 
@@ -37,7 +37,7 @@ The commands `build`, `check`, `diff`, `render`, `explain`, `schema`, and `waive
 | Platform | Status |
 |---|---|
 | Open source software on your own machine | built and tested on one Linux computer only |
-| Google Cloud Platform | storage adapter BUILT (`google_cloud`), tested against the free open source emulator fake-gcs-server 1.56.1 (it refuses the adapter's style of write, so the Google write path is untested), real-cloud tests NOT RUN (untested) |
+| Google Cloud Platform | storage adapter BUILT (`google_cloud`), reads tested against fake-gcs-server 1.56.1, and the adapter's write tested against Google's own storage-testbench (a small forwarder adds two reply headers the testbench omits; its XML-style delete, list, and resumable upload are not implemented, so those were not tested), real Google tests NOT RUN (untested) |
 | Amazon Web Services | storage adapter BUILT (`amazon_web_services`), tested against the free open source emulator moto 5.2.7 (it does not check signatures), real-cloud tests NOT RUN (untested) |
 | Microsoft Azure | storage adapter BUILT (`microsoft_azure`), tested against the free open source emulator Azurite 3.38.0 (blob endpoint only, no dfs endpoint), real-cloud tests NOT RUN (untested) |
 
@@ -87,6 +87,7 @@ The emulator tests in `tests/emulator_storage.rs` run the real adapters against 
 |---|---|---|---|
 | Amazon S3 | moto 5.2.7 | Apache-2.0 | https://github.com/getmoto/moto (`pip install "moto[server]"`) |
 | Google Cloud Storage | fake-gcs-server 1.56.1 | BSD-style (two conditions) | https://github.com/fsouza/fake-gcs-server |
+| Google Cloud Storage (write path) | storage-testbench, commit 34353fb | Apache-2.0 | https://github.com/googleapis/storage-testbench |
 | Azure Blob Storage | Azurite 3.38.0 | MIT | https://github.com/Azure/Azurite (`npm install azurite`) |
 
 Start them on the local machine only, then run the tests:
@@ -98,11 +99,23 @@ azurite-blob --blobHost 127.0.0.1 --blobPort 10000 --silent &
 EMULATOR_TESTS=1 cargo test --all-features --test emulator_storage
 ```
 
+Google's storage-testbench is a Python program, and the tests that use it look for it at `GOOGLE_TESTBENCH_HOST` (default `127.0.0.1:9000`) and skip with a printed note if nothing answers there. To get and start it:
+
+```bash
+git clone https://github.com/googleapis/storage-testbench
+cd storage-testbench
+python3 -m venv venv
+venv/bin/pip install -e .
+PATH="$PWD/venv/bin:$PATH" venv/bin/python testbench_run.py 127.0.0.1 9000 10 &
+```
+
+The virtual environment's `bin` folder must be on `PATH` because the run script looks for `gunicorn` by name.
+
 The adapters are pointed at the emulators with each platform's own variables: `AWS_ENDPOINT`, `AWS_ALLOW_HTTP`, and dummy keys for Amazon, `STORAGE_EMULATOR_HOST=127.0.0.1:4443` for Google, and `AZURE_STORAGE_USE_EMULATOR=true` for Azure, which uses Azurite's published development account and key.
 
-The test helper `tests/support/emulator_admin.py` needs `python3` and creates and deletes one bucket per run.
+The test helper `tests/support/emulator_admin.py` needs `python3`, creates and deletes one bucket per run, and also holds the small forwarder that adds the `ETag` and `Last-Modified` reply headers the testbench omits and real Google sends. The testbench write test writes through the adapter, reads back through the adapter and the testbench's JSON interface, and runs `build` and `check` with every output written into the testbench.
 
-Emulator limits: fake-gcs-server refuses the style of write the adapter sends, so the Google write path is untested, moto and fake-gcs-server do not check credentials or signatures, and Azurite has no dfs endpoint, so the abfss form is tested through the blob endpoint.
+Emulator limits: fake-gcs-server refuses the style of write the adapter sends, the testbench does not implement the XML-style delete, list, or resumable upload (so those adapter paths are untested) and omits two reply headers, so its write test uses the forwarder, real Google is not tested, moto and the two Google emulators do not check credentials or signatures, and Azurite has no dfs endpoint, so the abfss form is tested through the blob endpoint.
 
 ## Use
 
@@ -136,6 +149,7 @@ The five JSON schemas are in `schemas/` and are printed by `transform_parity_gra
 
 ## Changelog
 
+- **0.1.0, Google write tests** (2026-12-23): the Google adapter's write tested against Google's own storage-testbench through `GOOGLE_TESTBENCH_HOST`, and a fix so that the Google emulator mode never asks a real credential service. 48 tests with all features. No real cloud was used.
 - **0.1.0, emulator tests** (2026-12-23): tests of the three cloud adapters against moto, fake-gcs-server, and Azurite, behind `EMULATOR_TESTS=1`, and a `STORAGE_EMULATOR_HOST` setting for the Google adapter. 46 tests with all features. No real cloud was used.
 - **0.1.0, cloud storage adapters** (2026-12-23): optional adapters for `gs://`, `s3://`, and `abfss://` behind the feature flags `google_cloud`, `amazon_web_services`, and `microsoft_azure`, a location parser, a size check before download, 41 tests by default and 43 with all features. The version stays 0.1.0 because it is written into every conformance output.
 - **0.1.0** (2026-12-23): first build. Core library, command-line program, five published JSON schemas, local storage, conformance suite, 37 tests.
@@ -148,10 +162,10 @@ The five JSON schemas are in `schemas/` and are printed by `transform_parity_gra
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
 | [Pseudocode](docs/3_Pseudocode_v3.txt) | every algorithm, written in English Readable Code |
 | [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v4.txt) | what was measured and decided, and the gate checklist |
-| [Completion](docs/6_Completion_v4.txt) | the honest status report |
-| [Demonstration](docs/7_Demonstration_v4.txt) | the real commands that were run and their output |
-| [Announcing paper](paper/transform_parity_graph_paper_v3.txt) | the scientific paper that announces version 0.1.0 and its optional cloud adapters, tested against local emulators |
+| [Refinement](docs/5_Refinement_v5.txt) | what was measured and decided, and the gate checklist |
+| [Completion](docs/6_Completion_v5.txt) | the honest status report |
+| [Demonstration](docs/7_Demonstration_v5.txt) | the real commands that were run and their output |
+| [Announcing paper](paper/transform_parity_graph_paper_v4.txt) | the scientific paper that announces version 0.1.0 and its optional cloud adapters, tested against local emulators |
 
 ## How it is built
 
