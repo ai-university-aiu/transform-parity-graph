@@ -7,7 +7,7 @@ pub mod amazon_s3_storage;
 // Declare the Azure Blob storage module - Purpose: Serve abfss:// locations
 pub mod azure_blob_storage;
 // Compile the next line only with a cloud feature - Purpose: Keep the default build free of cloud code
-#[cfg(feature = "cloud_common")]
+#[cfg(feature = "cloud_storage")]
 // Declare the cloud storage module - Purpose: Serve any object store through the storage trait
 pub mod cloud_storage;
 // Compile the next line only with the Google feature - Purpose: Keep the default build free of cloud code
@@ -15,7 +15,7 @@ pub mod cloud_storage;
 // Declare the Google Cloud storage module - Purpose: Serve gs:// locations
 pub mod google_cloud_storage;
 // Compile the next line only with a cloud feature - Purpose: Keep the default build free of cloud code
-#[cfg(feature = "cloud_common")]
+#[cfg(feature = "cloud_storage")]
 // Declare the platform adapters module - Purpose: Choose the adapter for each platform in one place
 pub mod platform_adapters;
 // Declare the check engine module - Purpose: Run every gate on a graph

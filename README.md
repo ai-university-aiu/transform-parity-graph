@@ -21,7 +21,7 @@
 
 Version **0.1.0** is built in Rust as one crate with a library and a command-line program.
 
-The commands `build`, `check`, `diff`, `render`, `explain`, `schema`, and `waiver_audit` work on local files, **41 tests pass** in the default build and **48 with all features** (Chicago style, London style, property tests, and a 14-case conformance replay), and the code passes the English Readable Code checker with zero violations.
+The commands `build`, `check`, `diff`, `render`, `explain`, `schema`, and `waiver_audit` work on local files, **47 tests pass** in the default build and **54 with all features** (Chicago style, London style, property tests, and a 14-case conformance replay), and the code passes the English Readable Code checker with zero violations.
 
 ### What is NOT BUILT in 0.1.0
 
@@ -151,6 +151,7 @@ The five JSON schemas are in `schemas/` and are printed by `transform_parity_gra
 
 ## Changelog
 
+- **0.1.0, shared feature name and YAML library** (2026-12-23): the shared Cargo feature that the three cloud features switch on is now named `cloud_storage` (it was `cloud_common`), and the YAML library is now `serde_yaml_ng` 0.10.0 in place of the unmaintained `serde_yaml`, with six new tests of the safe-parsing limits and no change to any conformance output. The emulator tests were not run for this change.
 - **0.1.0, Google write tests** (2026-12-23): the Google adapter's write tested against Google's own storage-testbench through `GOOGLE_TESTBENCH_HOST`, and a fix so that the Google emulator mode never asks a real credential service. 48 tests with all features. No real cloud was used.
 - **0.1.0, emulator tests** (2026-12-23): tests of the three cloud adapters against moto, fake-gcs-server, and Azurite, behind `EMULATOR_TESTS=1`, and a `STORAGE_EMULATOR_HOST` setting for the Google adapter. 46 tests with all features. No real cloud was used.
 - **0.1.0, cloud storage adapters** (2026-12-23): optional adapters for `gs://`, `s3://`, and `abfss://` behind the feature flags `google_cloud`, `amazon_web_services`, and `microsoft_azure`, a location parser, a size check before download, 41 tests by default and 43 with all features. The version stays 0.1.0 because it is written into every conformance output.
@@ -163,11 +164,11 @@ The five JSON schemas are in `schemas/` and are printed by `transform_parity_gra
 | [Definition](docs/1_Definition_v1.txt) | what the tool is, what it is not, and why it exists (the vision) |
 | [Specification](docs/2_Specification_v1.txt) | the full product requirements |
 | [Pseudocode](docs/3_Pseudocode_v3.txt) | every algorithm, written in English Readable Code |
-| [Architecture](docs/4_Architecture_v1.txt) | the Rust design and the platform adapters |
-| [Refinement](docs/5_Refinement_v5.txt) | what was measured and decided, and the gate checklist |
-| [Completion](docs/6_Completion_v5.txt) | the honest status report |
+| [Architecture](docs/4_Architecture_v2.txt) | the Rust design and the platform adapters |
+| [Refinement](docs/5_Refinement_v6.txt) | what was measured and decided, and the gate checklist |
+| [Completion](docs/6_Completion_v6.txt) | the honest status report |
 | [Demonstration](docs/7_Demonstration_v5.txt) | the real commands that were run and their output |
-| [Announcing paper](paper/transform_parity_graph_paper_v4.txt) | the scientific paper that announces version 0.1.0 and its optional cloud adapters, tested against local emulators |
+| [Announcing paper](paper/transform_parity_graph_paper_v5.txt) | the scientific paper that announces version 0.1.0 and its optional cloud adapters, tested against local emulators |
 
 ## How it is built
 

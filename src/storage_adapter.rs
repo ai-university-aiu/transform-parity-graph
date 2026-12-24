@@ -58,11 +58,11 @@ fn storage_adapter_choose(location: &str) -> ToolResult<Box<dyn StorageAdapter>>
     // Parse the location and store in parsed - Purpose: Reject bad forms and unknown schemes before any adapter is built
     let parsed: ParsedLocation = location_parse(location)?;
     // Compile the next line only when a cloud feature is on - Purpose: Ask the platform area, which exists only when a cloud feature is built
-    #[cfg(feature = "cloud_common")]
+    #[cfg(feature = "cloud_storage")]
     // Choose the cloud adapter and store in chosen - Purpose: Serve the platform or explain why this build cannot
     let chosen: ToolResult<Box<dyn StorageAdapter>> = crate::platform_adapters::platform_adapters_choose(parsed.platform);
     // Compile the next line only when no cloud feature is on - Purpose: The default build has no cloud code at all
-    #[cfg(not(feature = "cloud_common"))]
+    #[cfg(not(feature = "cloud_storage"))]
     // Refuse the cloud location and store in chosen - Purpose: Never fall back to guessing
     let chosen: ToolResult<Box<dyn StorageAdapter>> = Err(storage_adapter_not_built_error(parsed.platform));
     // Return the choice - Purpose: Hand the adapter or the refusal to the caller

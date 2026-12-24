@@ -1,5 +1,5 @@
 // Compile this file only when at least one cloud feature is on - Purpose: Keep the default build and test run free of cloud code
-#![cfg(feature = "cloud_common")]
+#![cfg(feature = "cloud_storage")]
 // Import the file system module - Purpose: Read the conformance fixtures
 use std::fs;
 // Import the process module - Purpose: Run the administration helper that creates and deletes buckets

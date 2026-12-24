@@ -58,7 +58,7 @@ pub fn manifest_reader_read_manifest(bytes: &[u8]) -> ToolResult<ManifestRead> {
     // Convert the bytes to text and store in text - Purpose: Manifests must be valid text
     let text: &str = std::str::from_utf8(bytes).map_err(|_| error_model_new(ErrorKind::ManifestError, "manifest is not valid UTF-8 text"))?;
     // Parse the text as YAML, which also reads JSON, and store in document - Purpose: Accept both formats with one reader
-    let document: serde_json::Value = serde_yaml::from_str(text).map_err(|problem| error_model_new(ErrorKind::ManifestError, &format!("manifest cannot be parsed: {}", problem)))?;
+    let document: serde_json::Value = serde_yaml_ng::from_str(text).map_err(|problem| error_model_new(ErrorKind::ManifestError, &format!("manifest cannot be parsed: {}", problem)))?;
     // Validate the document and name the first bad field path - Purpose: Report malformed input as a schema error
     schema_registry_validate("manifest", &document)?;
     // Convert the document into a manifest and store in manifest - Purpose: Get typed records

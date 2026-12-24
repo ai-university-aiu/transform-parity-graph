@@ -1,5 +1,5 @@
 // Compile this file only when a cloud feature is on - Purpose: The default build has no cloud code to test
-#![cfg(feature = "cloud_common")]
+#![cfg(feature = "cloud_storage")]
 // Import the filesystem module - Purpose: Read the committed conformance files
 use std::fs;
 // Import shared pointers and locks - Purpose: Share simulated stores with the opener
