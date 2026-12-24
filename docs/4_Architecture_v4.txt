@@ -1,0 +1,272 @@
+4_Architecture_v4.txt
+Repository: transform-parity-graph - Version 4 - 2026-12-23
+
+ARCHITECTURE OF TRANSFORM PARITY GRAPH
+
+This file describes the skeleton of the tool, which means its parts, the boundaries between the parts, and the technology chosen.
+
+Each part hides one hard or changeable decision behind a stable boundary, an idea called information hiding, so that when the decision changes only one part changes.
+
+PLAIN WORDS USED IN THIS FILE
+
+• A crate is Rust's word for a package of code, and a module is a named section inside a crate.
+
+• An adapter is a thin piece of code that translates between the tool's own stable interface and one platform's service.
+
+• A trait is Rust's word for a promised set of functions that several different parts can each provide.
+
+• A Software Development Kit (SDK) is the code library a vendor supplies for using its services.
+
+• A DAG (directed acyclic graph) is boxes joined by one-way arrows that never loop back, and a hash is a short fingerprint computed from content.
+
+• JSON (JavaScript Object Notation) is a plain-text format for structured data, REST (Representational State Transfer) is a standard way for programs to call a service over the web, and CI (continuous integration) means the automatic checks that run on every code change.
+
+• A feature flag, in Rust, is a switch chosen when the program is built that turns optional code on or off.
+
+TECHNOLOGY CHOICES
+
+• The core language is Rust, chosen by the Owner on 2026-12-23, because it compiles to one self-contained program file with no runtime to install and keeps memory safe.
+
+• The rejected alternatives were Go, Python, and PrologAI.
+
+• Data formats are JSON, YAML Ain't Markup Language (YAML), DOT, SARIF (Static Analysis Results Interchange Format), and Markdown, because all are open and documented.
+
+• Hashing is SHA-256, which is a standard fingerprint recipe, and signing, when offered, uses Ed25519, which is a standard digital signature recipe.
+
+• Candidate supporting crates are the serde family for reading and writing JSON and YAML, the sha2 crate for hashing, the clap crate for command-line parsing, and a small asynchronous web framework for the REST interface, and the final choices are recorded in The Refinement.
+
+CRATE LAYOUT
+
+• The repository holds one Rust crate named transform_parity_graph that contains both a library and a command-line program.
+
+• The library lives in src/lib.rs and holds every decision, so the program and the REST interface cannot disagree.
+
+• The command-line program lives in src/main.rs and only parses arguments, calls the library, prints output, and sets the exit code.
+
+• Optional platform code is behind feature flags named google_cloud_storage, amazon_s3_storage, and azure_blob_storage, and the default build includes the local path only.
+
+• A feature-complete build turns on all of them, and the core modules never refer to any adapter by name.
+
+• The three platform features are named google_cloud, amazon_web_services, and microsoft_azure in the Cargo file, and each of them switches on one shared base feature named cloud_storage, which pulls in the optional object_store and tokio crates and which the default build leaves off, so the default build carries no cloud dependency.
+
+• Tests live in the tests folder, the shared conformance suite lives in the conformance folder, and the JSON schemas live in the schemas folder.
+
+THE MODULES
+
+Each module name is lowercase snake_case of whole words, and every function in a module begins with the module name.
+
+• data_model holds the record types of The Specification and the rules for turning them to and from JSON.
+
+• manifest_reader reads a manifest file and its comment waivers and hides the choice of YAML or JSON.
+
+• strict_yaml is the one place where YAML text is read, and it refuses a document in which the same key appears twice in one mapping, and manifest_reader, configuration, and command_support (for the waiver file) all read their YAML through it, so the rule is enforced once.
+
+• repeated_json_key_checker is the one place where JSON text that came from outside the program is checked for a repeated key, and it walks a whole document and refuses it, naming the key, line, and column, when any one object holds the same key twice, and it passes malformed text through so that the ordinary parser still reports its own error, and command_support (for the graph file) and sample_reader (for each line of a sample file) call it before they parse.
+
+• importer_registry selects an importer by name and hides which exported formats exist.
+
+• tensorflow_transform_importer, saved_model_importer, onnx_importer, airflow_importer, beam_importer, scikit_learn_importer, dbt_importer, and spark_importer each turn one exported description into TransformNode records.
+
+• graph_builder assembles nodes, edges, and canonical outputs, and detects cycles.
+
+• canonical_form normalizes an operation graph and computes its specification_hash.
+
+• operation_catalog defines each supported operation's parameters, normalization rules, and numeric evaluation.
+
+• opaque_function marks nodes whose inside cannot be seen with frozen_state unknown.
+
+• cross_tier_ownership finds nodes in different tiers that write the same canonical output.
+
+• equivalence_resolution decides whether two nodes are equal, by static comparison and by shadow evaluation.
+
+• waiver_registry validates waivers for owner, reason, expiry, and maximum lifetime.
+
+• promotion_verdict decides pass or fail from unverified duplicates.
+
+• graph_difference compares two graphs and reports regressions.
+
+• report_writer writes JSON, DOT, SARIF, and Markdown.
+
+• schema_registry holds the JSON schemas and validates every input and output.
+
+• configuration reads the tool configuration with its defaults and overrides.
+
+• storage_adapter defines the trait that reads and writes bytes at a location, and local_storage, google_cloud_storage, amazon_s3_storage, and azure_blob_storage implement it.
+
+• secret_provider defines the trait that returns a secret by name, and environment_secret, google_secret_manager, amazon_secrets_manager, and azure_key_vault implement it.
+
+• rest_server exposes the same operations over REST.
+
+• command_line parses arguments and maps results to exit codes.
+
+• error_model defines the error kinds and their mapping to exit codes and REST statuses.
+
+• observability writes structured logs and exports counters and timings.
+
+THE DECISION EACH MODULE HIDES
+
+• storage_adapter hides which platform holds a file, so the core only ever sees bytes.
+
+• secret_provider hides where credentials live.
+
+• importer_registry hides which pipeline formats exist, so a new importer changes only itself.
+
+• operation_catalog hides the numeric meaning of each operation, so a changed rule changes one entry.
+
+• canonical_form hides the normalization recipe, so every hash in the tool changes together or not at all.
+
+• report_writer hides the output formats, so a new format touches no decision code.
+
+DATA FLOW
+
+• The command line or REST request names a manifest location, and storage_adapter reads its bytes.
+
+• manifest_reader parses the bytes and schema_registry validates them against the manifest schema.
+
+• importer_registry and the importers turn each declared import into nodes.
+
+• graph_builder joins the declared and imported nodes, links edges, and detects cycles, and canonical_form fills each specification_hash.
+
+• The graph is written through storage_adapter as a JSON file, which is the contract between build and check.
+
+• The check command reads the graph, validates it, and runs cross_tier_ownership.
+
+• equivalence_resolution compares each duplicate pair, calling operation_catalog when it evaluates sample rows.
+
+• waiver_registry and promotion_verdict decide which duplicates are verified and what the verdict is.
+
+• report_writer writes the report, the SARIF annotations, and the DOT drawing, and command_line sets the exit code.
+
+• Nothing flows backward, and no module below report_writer calls a module above it.
+
+THE STORAGE ADAPTER DESIGN
+
+• The trait offers read_bytes, write_bytes, and exists, each taking a location text, and nothing else.
+
+• A location is parsed once at the edge, and the scheme gs://, s3://, abfss://, or a plain local path chooses the adapter.
+
+• abfss:// is the address form of Azure Data Lake Storage, which is Azure's file-style object storage.
+
+• Each adapter lists its own failures in the error_model kinds so that the exit code is the same everywhere.
+
+• Writes are atomic, meaning a reader sees either the old file or the whole new file and never half a file.
+
+• A new platform needs one new module and one new feature flag, and it needs no change to the core.
+
+THE PLATFORM ADAPTER DESIGN FOR THE FOUR PLATFORMS
+
+• Open source software: the local_storage and environment_secret modules run with no account, and this is the baseline that every feature must pass.
+
+• Google Cloud Platform (GCP): google_cloud_storage reads gs:// locations and google_secret_manager reads secrets, and cloud-vendor code lives only in those two modules.
+
+• Amazon Web Services (AWS): amazon_s3_storage reads s3:// locations and amazon_secrets_manager reads secrets.
+
+• Microsoft Azure: azure_blob_storage reads abfss:// locations and azure_key_vault reads secrets.
+
+• A vendor SDK may be used only inside an adapter module, and a build check fails if any other module imports one.
+
+• CI examples for GitHub Actions, Google Cloud Build, AWS CodeBuild, and Azure Pipelines call the program and use only its exit code and the SARIF file.
+
+• The tool needs no data warehouse in version 0.1.0, and a warehouse adapter is reserved for later.
+
+• The compatibility matrix lists each platform against each feature, and an entry is marked supported only after the tests pass on that platform.
+
+THE REST INTERFACE
+
+• The serve command starts the rest_server module, which calls the same library functions as the command line.
+
+• The endpoints are the ones named in The Specification, and every body is the same JSON as the command-line output.
+
+• Requests carry a bearer token, which is a secret string, and the token is read through secret_provider.
+
+• A request larger than the configured maximum_request_bytes is refused before it is parsed.
+
+• The server holds no state between requests, so any number of copies can run behind a load balancer.
+
+THE ERROR MODEL
+
+• error_model defines the kinds manifest_error, schema_error, importer_error, storage_error, evaluation_error, and internal_error.
+
+• manifest_error, schema_error, and importer_error map to exit code two and REST status four hundred.
+
+• storage_error maps to exit code three and REST status four hundred and two or five hundred and two according to the cause.
+
+• internal_error maps to exit code four and REST status five hundred.
+
+• A finding is not an error, because findings are results of a successful run, and they set exit code one only when severity is error.
+
+• Every error carries a field path or a location so that the reader can find the cause.
+
+• The program never panics on bad input, and library code returns results instead.
+
+SECURITY
+
+• Secrets are read through secret_provider and are never put in logs, graphs, or reports.
+
+• Locations are written to logs with credentials removed.
+
+• Inputs are validated against their schema before use, and sizes and nesting depth are limited.
+
+• The tool never runs code found in an input, and importers only read data.
+
+• Graph signing with Ed25519 is optional and uses a key read through secret_provider.
+
+• Each release is built from a locked list of dependencies, and the build records a software bill of materials, which is a list of every part used.
+
+OBSERVABILITY
+
+• observability writes one JSON log line per event with a level, a time, a command, and a message.
+
+• It counts nodes read, findings by rule, and shadow evaluations run, and it times each phase of a run.
+
+• The counters can be written in a standard text exposition format that common monitoring systems can read.
+
+• Logs go to the standard error stream so that standard output stays clean for results.
+
+DETERMINISM
+
+• Lists are sorted by a stable key before they are written, and maps are written with sorted keys.
+
+• Sampling uses a seeded pseudo-random generator written inside the tool, so the same seed picks the same rows on every platform.
+
+• Decimal numbers are written in one canonical form, and no timestamp is written into the graph unless the user asks.
+
+HOW THE THIN LIBRARIES WRAP THE COMMAND-LINE PROGRAM
+
+• Each official library starts the transform_parity_graph program as a child process, passes arguments, reads the JSON from standard output, and returns typed objects.
+
+• The Python library comes first, followed by Java, JavaScript or TypeScript, Go, and C Sharp.
+
+• A library holds no decision logic, so it cannot give a different answer from the core.
+
+• A library may instead call the Rust library through a C-compatible interface, which is a standard way for languages to call each other, and either way it holds no logic.
+
+• Each library passes the shared conformance suite before it may claim support.
+
+• A library never ties the tool to a platform, and it passes location text through untouched.
+
+HOW THE TOOL STANDS ALONE
+
+• No code is shared with the other five tools, and any common idea is written again here.
+
+• The only exchanges with other tools are open files that are optional, and the build runs without them.
+
+CHECK AGAINST THE BUILDING TEAM
+
+• One person or a very small team can own the crate, and the module boundaries match the three kinds of change expected: new importers, new operations, and new platforms.
+
+ARCHITECTURE REFLECTION
+
+• A single graph file between build and check was chosen over one combined command, because the graph can then be stored, compared across branches, and checked again.
+
+• Static comparison and shadow evaluation were both kept, because static comparison is fast and exact where it applies and shadow evaluation catches equal recipes written differently.
+
+ARCHITECTURE CHANGE LOG
+
+• 2026-12-23: Version one, the first version of the Architecture.
+
+• 2026-12-23: Version two, which states the real name of the shared base feature, cloud_storage, and records that it was renamed from the tool-specific name cloud_common so that all six tools use the same name, with no change to the three platform feature names and no change to the structure of the parts.
+
+• 2026-12-23: Version three, which adds the strict_yaml module as the single reader of YAML text, so that a repeated mapping key is refused in every file kind the tool reads.
+
+• 2026-12-23: Version four, which adds the repeated_json_key_checker module, called before the JSON reader of the graph file and of each sample line, so that a repeated key is refused in JSON read directly as JSON too, and no other part of the structure changed.

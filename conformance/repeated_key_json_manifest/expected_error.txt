@@ -1,0 +1,1 @@
+error: manifest cannot be parsed: repeated key "pipeline_name"

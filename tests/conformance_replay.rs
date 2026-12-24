@@ -60,7 +60,7 @@ fn every_conformance_case_replays_byte_for_byte() {
     // Sort the cases - Purpose: Give one stable order
     cases.sort();
     // Check there are cases - Purpose: An empty suite would pass for the wrong reason
-    assert!(cases.len() >= 14, "the conformance suite must hold at least fourteen cases");
+    assert!(cases.len() >= 16, "the conformance suite must hold at least sixteen cases");
     // Loop block: For each case, perform the following operations - Purpose: Replay every one
     for case in cases {
         // Create the scratch folder and store in scratch - Purpose: Keep outputs away from the repository

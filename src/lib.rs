@@ -66,6 +66,8 @@ pub mod operation_catalog;
 pub mod operation_numeric;
 // Declare the promotion verdict module - Purpose: Decide pass or fail
 pub mod promotion_verdict;
+// Declare the repeated JSON key checker module - Purpose: Refuse a JSON document that repeats a key in one object
+pub mod repeated_json_key_checker;
 // Declare the report model module - Purpose: Hold findings, assertions, and reports
 pub mod report_model;
 // Declare the report writer module - Purpose: Write DOT, Markdown, and text
