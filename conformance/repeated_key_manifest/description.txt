@@ -1,0 +1,1 @@
+A manifest repeats the key manifest_version in one mapping, so build refuses it with exit code two, names the key, and writes no graph.

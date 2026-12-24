@@ -21,7 +21,7 @@
 
 Version **0.1.0** is built in Rust as one crate with a library and a command-line program.
 
-The commands `build`, `check`, `diff`, `render`, `explain`, `schema`, and `waiver_audit` work on local files, **47 tests pass** in the default build and **54 with all features** (Chicago style, London style, property tests, and a 14-case conformance replay), and the code passes the English Readable Code checker with zero violations.
+The commands `build`, `check`, `diff`, `render`, `explain`, `schema`, and `waiver_audit` work on local files, **56 tests pass** in the default build and **63 with all features** (Chicago style, London style, property tests, and a 15-case conformance replay), and the code passes the English Readable Code checker with zero violations.
 
 ### What is NOT BUILT in 0.1.0
 
@@ -151,6 +151,7 @@ The five JSON schemas are in `schemas/` and are printed by `transform_parity_gra
 
 ## Changelog
 
+- **0.1.0, repeated YAML keys refused** (2026-12-23): a YAML or JSON manifest, configuration file, or waiver file in which the same key appears twice in one mapping is now refused with exit code two, naming the key, instead of silently keeping the last value. JSON graph files and sample lines are read as JSON and are unchanged. 56 tests by default and 63 with all features, one new conformance case, no existing conformance output changed.
 - **0.1.0, shared feature name and YAML library** (2026-12-23): the shared Cargo feature that the three cloud features switch on is now named `cloud_storage` (it was `cloud_common`), and the YAML library is now `serde_yaml_ng` 0.10.0 in place of the unmaintained `serde_yaml`, with six new tests of the safe-parsing limits and no change to any conformance output. The emulator tests were not run for this change.
 - **0.1.0, Google write tests** (2026-12-23): the Google adapter's write tested against Google's own storage-testbench through `GOOGLE_TESTBENCH_HOST`, and a fix so that the Google emulator mode never asks a real credential service. 48 tests with all features. No real cloud was used.
 - **0.1.0, emulator tests** (2026-12-23): tests of the three cloud adapters against moto, fake-gcs-server, and Azurite, behind `EMULATOR_TESTS=1`, and a `STORAGE_EMULATOR_HOST` setting for the Google adapter. 46 tests with all features. No real cloud was used.
