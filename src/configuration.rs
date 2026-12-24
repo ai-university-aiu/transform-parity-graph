@@ -70,7 +70,7 @@ pub fn configuration_default() -> ToolConfiguration {
 // Define a function called configuration_parse with parameter bytes - Purpose: Read a configuration file in JSON or YAML and validate it against its schema
 pub fn configuration_parse(bytes: &[u8]) -> ToolResult<ToolConfiguration> {
     // Parse the bytes as YAML, which also reads JSON, and store in document - Purpose: Accept both formats with one reader
-    let document: serde_json::Value = serde_yaml::from_slice(bytes).map_err(|problem| error_model_new(ErrorKind::SchemaError, &format!("configuration is not valid text: {}", problem)))?;
+    let document: serde_json::Value = serde_yaml_ng::from_slice(bytes).map_err(|problem| error_model_new(ErrorKind::SchemaError, &format!("configuration is not valid text: {}", problem)))?;
     // Validate the document against the configuration schema - Purpose: Name the offending field path
     schema_registry_validate("tool_configuration", &document)?;
     // Convert the document into a configuration and return it - Purpose: Fill defaults for omitted fields

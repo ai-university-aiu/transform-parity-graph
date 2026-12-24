@@ -208,7 +208,7 @@ fn routing_storage_refuses_bad_schemes_and_serves_local_paths() {
 }
 
 // Compile the next line only in the default build - Purpose: With a cloud feature on, these locations would reach the real service
-#[cfg(not(feature = "cloud_common"))]
+#[cfg(not(feature = "cloud_storage"))]
 // Mark the test - Purpose: Let the test runner find it
 #[test]
 // Define the default build refusal test - Purpose: Prove the default build refuses well-formed cloud locations and names the feature to enable

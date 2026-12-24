@@ -73,7 +73,7 @@ pub fn command_support_read_waivers(location: &Option<String>, storage: &dyn Sto
     // Read the bytes and store in bytes - Purpose: Fetch the file
     let bytes: Vec<u8> = storage.read_bytes(path)?;
     // Parse the list and return it - Purpose: Convert the file to waivers
-    serde_yaml::from_slice::<Vec<Waiver>>(&bytes).map_err(|problem| error_model_new(ErrorKind::SchemaError, &format!("{} is not a list of waivers: {}", path, problem)))
+    serde_yaml_ng::from_slice::<Vec<Waiver>>(&bytes).map_err(|problem| error_model_new(ErrorKind::SchemaError, &format!("{} is not a list of waivers: {}", path, problem)))
 }
 
 // Define a function called command_support_run_check with the graph, digest, strict flag, sample, configuration, and clock - Purpose: Run the check and build its report
