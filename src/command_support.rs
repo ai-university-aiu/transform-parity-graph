@@ -34,6 +34,8 @@ pub fn command_support_load_configuration(location: &Option<String>, storage: &d
 pub fn command_support_read_graph(storage: &dyn StorageAdapter, location: &str, limit: u64) -> ToolResult<(TransformGraph, String)> {
     // Read the bytes and store in bytes - Purpose: Fetch the file within the size limit
     let bytes: Vec<u8> = storage_adapter_read_limited(storage, location, limit)?;
+    // Refuse a repeated key before parsing - Purpose: A graph that repeats a key in one object is refused as invalid JSON, with the key, line, and column
+    crate::repeated_json_key_checker::repeated_json_key_checker_check_bytes(&bytes).map_err(|problem| error_model_new(ErrorKind::SchemaError, &format!("{} is not valid JSON: {}", location, problem)))?;
     // Parse the bytes as JSON and store in document - Purpose: Graph files are JSON
     let document: serde_json::Value = serde_json::from_slice(&bytes).map_err(|problem| error_model_new(ErrorKind::SchemaError, &format!("{} is not valid JSON: {}", location, problem)))?;
     // Validate the document and name any bad field path - Purpose: Reject malformed graphs with exit code two

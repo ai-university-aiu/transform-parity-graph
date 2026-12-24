@@ -256,3 +256,29 @@ fn errors_map_to_storage_errors_with_exit_code_three() {
     // Check bad locations - Purpose: Rejected before any store is opened
     assert!(allowed.read_bytes("gs://bucket/../x").unwrap_err().message.contains("bad location") && !allowed.exists("s3://bucket/dir/"));
 }
+
+// Mark the test - Purpose: Let the test runner find it
+#[test]
+// Define the simulated store test - Purpose: Prove a graph with a repeated key stored in a simulated cloud bucket is refused with exit code two and no report is written, while the same graph without the repeat is accepted
+fn graph_with_a_repeated_key_is_refused_through_the_simulated_store() {
+    // Read the good graph and store in good - Purpose: A known good graph
+    let good: String = fs::read_to_string("conformance/clean_equal_recipes/expected_graph.json").unwrap();
+    // Damage a copy and store in bad - Purpose: Repeat one key at the top level
+    let bad: String = good.replacen("{\n", "{\n  \"zz\": 1,\n  \"zz\": 2,\n", 1);
+    // Create the stores and the open log - Purpose: One simulated bucket per platform
+    let stores = [fake_store(false), fake_store(false), fake_store(false)];
+    // Build the adapter - Purpose: The code under test
+    let adapter = adapter_over(stores[0].clone(), stores[1].clone(), stores[2].clone(), Arc::new(Mutex::new(Vec::new())));
+    // Upload both graphs - Purpose: Setup through the write path
+    adapter.write_bytes("gs://bucket/in/bad.json", bad.as_bytes()).unwrap();
+    // Upload the good graph - Purpose: Setup through the write path
+    adapter.write_bytes("gs://bucket/in/good.json", good.as_bytes()).unwrap();
+    // Check the damaged graph and store in refused - Purpose: Observe the refusal
+    let refused = run_tool(&["check", "--graph", "gs://bucket/in/bad.json", "--report_output", "gs://bucket/out/bad_report.json", "--format", "json"], &adapter);
+    // Check the exit code and that no report exists - Purpose: Schema class refusal and no partial output
+    assert!(refused == 2 && !adapter.exists("gs://bucket/out/bad_report.json"));
+    // Check the good graph and store in accepted - Purpose: Observe acceptance
+    let accepted = run_tool(&["check", "--graph", "gs://bucket/in/good.json", "--report_output", "gs://bucket/out/good_report.json", "--format", "json"], &adapter);
+    // Check the exit code and report bytes - Purpose: Output identical to the committed report
+    assert!(accepted == 0 && stored_text(&stores[0], "out/good_report.json") == fs::read_to_string("conformance/clean_equal_recipes/expected_report.json").unwrap());
+}

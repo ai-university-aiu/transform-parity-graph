@@ -1,0 +1,6 @@
+{
+  "manifest_version": "1",
+  "pipeline_name": "repeated_key_json_manifest",
+  "nodes": [],
+  "pipeline_name": "second_name"
+}

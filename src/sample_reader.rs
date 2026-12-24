@@ -129,6 +129,8 @@ fn sample_reader_parse_json_lines(text: &str) -> ToolResult<Vec<BTreeMap<String,
     let mut rows: Vec<BTreeMap<String, SampleValue>> = Vec::new();
     // Loop block: For each non-empty line with its position, perform the following operations - Purpose: Convert every row
     for (position, line) in text.lines().enumerate().filter(|(_, line)| !line.trim().is_empty()) {
+        // Refuse a repeated key on this line before parsing - Purpose: Check each line separately and name the line
+        crate::repeated_json_key_checker::repeated_json_key_checker_check_text(line).map_err(|problem| error_model_new(ErrorKind::SchemaError, &format!("sample data line {} is not valid JSON: {}", position + 1, problem)))?;
         // Parse the line and store in parsed - Purpose: Read the JSON object
         let parsed: serde_json::Value = serde_json::from_str(line).map_err(|problem| error_model_new(ErrorKind::SchemaError, &format!("sample data line {} is not valid JSON: {}", position + 1, problem)))?;
         // Conditional block: Match the parsed value to an object - Purpose: Require an object per line

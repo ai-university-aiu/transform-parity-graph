@@ -1,0 +1,1 @@
+A JSON manifest repeats the key pipeline_name in one object, so build refuses it with exit code two, names the key with its line and column, and writes no graph.

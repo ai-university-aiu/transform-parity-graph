@@ -1,0 +1,609 @@
+transform_parity_graph_paper_v7.txt
+
+Transform Parity Graph: Drawing One Map Of Every Place A Machine Learning Pipeline Changes Data, And Checking That Duplicates Agree
+
+Author: D. R. Dison, Founder of AIU (Artificial Intelligence University). Creator and Owner of PrologAI and Mentova. Open Researcher and Contributor ID (ORCID): 0009-0001-9246-5758. (https://www.linkedin.com/in/d-r-dison)
+
+Founder: D. R. Dison (https://www.linkedin.com/in/d-r-dison)
+
+Abstract
+
+Machine learning systems often prepare the same feature twice, once when a model is trained and once when the model answers live requests.
+
+When the two copies drift apart, the model quietly becomes less accurate, and this problem is called training-serving skew.
+
+This paper announces Transform Parity Graph, version 0.1.0 with its optional cloud storage adapters tested against free open source emulators, an open source program written in Rust that reads a manifest, which is a plain file describing the places where a pipeline transforms data, and builds one directed acyclic graph of those places.
+
+The program finds every pair of transformations in different tiers that write the same output, and it decides whether the pair agrees by comparing a SHA-256 fingerprint of each recipe and, when the fingerprints differ, by running both recipes on a small sample of rows and comparing the numbers within a tolerance.
+
+Anything it cannot look inside is treated as unknown, and in strict mode unknown fails the check.
+
+The program prints a pass or fail verdict with an exit code that a continuous integration system can act on, and it writes JSON, DOT, SARIF, and Markdown output.
+
+On one Linux computer, all 78 tests pass in the default build and all 86 pass with every cloud feature on, a worked example catches a planted divisor mismatch of up to about 0.00435 on 200 sample rows, and repeated runs produce byte-identical files.
+
+Optional adapters for gs://, s3://, and abfss:// locations are built behind feature flags, and they were tested against a simulated in-memory store and against three free open source storage emulators running on the same computer, which are moto for Amazon S3, fake-gcs-server and Google's own storage-testbench for Google Cloud Storage, and Azurite for Azure Blob Storage, and never against a real cloud.
+
+The emulators passed a byte-for-byte round trip, an existence check, a missing-object error, an oversized-object refusal, and the build and check commands, and the Google write, which fake-gcs-server refuses, was tested against Google's own storage-testbench, where the adapter's write and read were byte-for-byte correct and the build and check commands wrote their results into it, with the limit that the testbench omits two reply headers that real Google sends, so the test adds only those two headers through a small forwarder, and real Google is still untested.
+
+The paper also states plainly what is not built: the web service, the importers, the secret store adapters, the libraries for other languages, and any test on a second operating system or on any real cloud.
+
+Introduction And Problem
+
+A machine learning model learns from numbers, and the numbers come from raw data that has been changed by a series of steps.
+
+Each such step is called a transformation, and examples are scaling a column so its values have an average of zero, sorting ages into buckets, or turning words into whole numbers.
+
+A pipeline is the chain of transformations that carries data from its source to the model.
+
+In a real organization the same transformation is often written more than once.
+
+A training pipeline may compute a scaled income column in one language and one team, while the serving graph, which is the part of the system that answers live prediction requests, computes the same column in another language and another team.
+
+Training-serving skew means that the data a model saw while learning was prepared differently from the data it sees when answering real requests.
+
+The paper Hidden Technical Debt In Machine Learning Systems by Sculley and colleagues, presented at the Neural Information Processing Systems conference in 2015, is a well known discussion of the long-term maintenance costs of machine learning systems, and it is cited here as background reading.
+
+Skew is hard to see because each copy of the transformation usually passes its own tests.
+
+The two copies disagree only when they are compared with each other, and nobody is assigned to compare them.
+
+A small difference, such as dividing by the count of rows minus one in one place and by the count of rows in another, does not crash anything.
+
+It simply moves the numbers a little, and the model becomes a little worse.
+
+Transform Parity Graph attacks the cause rather than the symptom.
+
+It looks at the recipes before they run, finds the places where two recipes claim to produce the same result, and checks that the two either are the same recipe or give the same numbers.
+
+The word parity here means that two things are equal in the way that matters.
+
+The tool has four jobs.
+
+• It draws one map, called a graph, of the transformations declared in a manifest.
+
+• It finds pairs of transformations in different tiers that write the same named output.
+
+• It decides whether each pair agrees, and it explains the decision.
+
+• It returns a verdict that an automatic check can use to block a risky change.
+
+The tool is deliberately narrow.
+
+It does not run a data pipeline, it does not answer prediction requests, it does not watch live data for change over time, and it does not read source code to guess what the code means.
+
+It reads descriptions of recipes and compares them.
+
+Design Principles
+
+Seven principles guide the design, and each one is visible in the behavior shown later in this paper.
+
+• Fail closed.
+
+When the tool cannot tell whether two transformations agree, it says so, and in strict mode it refuses to pass them.
+
+This is the opposite of a tool that treats anything it does not understand as fine.
+
+• Same input and same answer.
+
+A parity tool that gives different answers on different runs would be worthless, so the output is written with sorted keys and fixed formats, and the tests replay every conformance case twice and compare the files byte for byte.
+
+• Open formats only.
+
+Everything the tool writes uses JavaScript Object Notation (JSON), the DOT graph description language, Markdown, or the Static Analysis Results Interchange Format (SARIF) version 2.1.0, so any other program or person can read it.
+
+• One core and many doors.
+
+All the decision logic lives in one Rust program, and any other language is meant to reach it through the command line and the published JSON schemas.
+
+In this release only the command line and the schemas exist.
+
+• Standing alone.
+
+The tool needs no cloud account and no other tool, and it uses no code or file format from any other program.
+
+• Every exception expires.
+
+A waiver, which is a written permission to allow one known duplicate, must name an owner, give a reason, and carry an end date, and it may not last more than 90 days by default.
+
+• Show the reason.
+
+Every finding names the exact nodes, the owners, and the rule that produced it.
+
+How The Tool Works
+
+This section explains the whole method in the order the program performs it.
+
+Terms are defined as they appear.
+
+The Manifest
+
+A manifest is the input file, written in JSON or in YAML (YAML Ain't Markup Language), which is another plain-text format for structured data.
+
+It lists nodes.
+
+A node is one box in the graph, and it stands for one transformation or one chain of transformations that lives in one tier.
+
+A tier is one of five places a transformation can live: batch extract-transform-load jobs, streaming extract-transform-load jobs, TensorFlow input pipelines, model graphs, and serving graphs.
+
+Extract-transform-load, abbreviated ETL, means pulling data from a source, reshaping it, and loading it somewhere else.
+
+Each node has an identifier, a tier, an owner such as a team name, a list of inputs, a list of outputs, and an operation graph.
+
+The operation graph is a list of steps, and each step names an operation type, its parameters, and the columns it reads.
+
+Each input and output carries a canonical identifier, which is the agreed name of a column that different teams use for the same meaning.
+
+Two nodes that write the same canonical identifier are claiming to produce the same thing.
+
+The manifest can also point to a sample data file in comma-separated values form or JSON Lines form, with a random seed and an optional row limit, and it can list waivers.
+
+The Graph And Its Edges
+
+The program checks the manifest against a published JSON schema, which is a machine-checkable description of what the file must contain, and it reports the exact field path of the first problem.
+
+It then builds the graph.
+
+There are three kinds of edge.
+
+• An exports_to edge says that one node hands its result to another, and it is declared in the manifest.
+
+• A consumes_raw edge says that one node reads the raw data of another.
+
+• A duplicates_feature edge is found by the program itself, and it joins two nodes in different tiers that write the same canonical identifier.
+
+The graph must be a directed acyclic graph (DAG), which means arrows that never loop back.
+
+The builder checks the declared edges for loops and refuses a manifest that contains one, with the message cycle_detected and exit code 2.
+
+The Canonical Form And The Fingerprint
+
+Two recipes can be written differently and still be the same recipe.
+
+For example, one author may omit a parameter that has a default, and another may write the default out, or one may write a constant as 1 and another as 1.0.
+
+To compare recipes fairly, the program first puts each one into a canonical form, which is one standard way of writing it.
+
+The canonical form writes every omitted default parameter out explicitly, writes every number in one decimal spelling, hashes each step together with the hashes of the steps it reads, and ignores the names that people chose for steps.
+
+The tests include a property check that renaming a step never changes the hash.
+
+A hash is a short fingerprint of content, and the program uses SHA-256, the 256-bit member of the Secure Hash Algorithm family specified in the Secure Hash Standard published by the United States National Institute of Standards and Technology.
+
+If two nodes have equal fingerprints and both have visible recipes, the pair passes by static comparison, and no data is needed.
+
+The Operation Catalog
+
+The program understands a fixed catalog of 12 operations: scale_to_z_score, scale_to_range, clip, logarithm, power, bucketize, vocabulary_lookup, hash_bucket, cast, fill_missing, one_hot, and resize_image.
+
+Eleven of them have a numeric evaluation, which means the program can compute them on sample rows.
+
+The twelfth, resize_image, is in the catalog only so that two image recipes can be compared by fingerprint, and any pair that needs its numbers gets a warning and stays unverified.
+
+Each operation reads exactly one input column.
+
+Opaque Functions
+
+A step whose operation type is not in the catalog, or a node with no visible steps at all, is called opaque, because the program cannot see inside it.
+
+Such a node is marked unknown.
+
+Without the strict flag an unknown node produces a warning.
+
+With the strict flag, which a release gate should use, it produces an error.
+
+This is the fail-closed principle in practice.
+
+Shadow Evaluation
+
+When two nodes have different fingerprints and both are visible, the program does not simply declare a mismatch, because different recipes can give the same numbers.
+
+Instead it performs a shadow evaluation.
+
+A shadow evaluation runs both recipes on the same sample rows, never touching the real pipeline, and compares the two output columns row by row.
+
+For each row the gap is the absolute difference of the two values, and the pair passes only if every gap is within the allowed amount, which is an absolute tolerance plus a relative tolerance times the size of the value.
+
+A tolerance is the largest difference that still counts as equal.
+
+The default tolerances are an absolute 0.000001 and a relative 0.00001 for 32-bit decimal types, and an absolute 0.000000000001 and a relative 0.000000001 for 64-bit decimal types.
+
+The Refinement document states that these are starting values chosen from the precision of each type, and that they were not tuned on real pipelines.
+
+The sample is drawn with a seeded random generator, so the same seed gives the same rows.
+
+The minimum sample size is 100 rows, and a smaller sample gives a warning that the pair is unverified, not a pass.
+
+Waivers And The Verdict
+
+Sometimes a team knows about a difference and accepts it for a while.
+
+A waiver records that decision, and it may be written in the manifest or as a comment line.
+
+The waiver registry applies three checks.
+
+• A waiver that lacks an owner, a reason, or a readable end date is ignored with a warning.
+
+• A waiver that has expired is an error.
+
+• A waiver that lasts longer than the maximum, 90 days by default, is ignored with a warning.
+
+A valid waiver turns the findings it covers into notes marked as waived.
+
+The promotion verdict is then simple.
+
+The verdict is fail if any error remains, and pass otherwise, and strict mode raises the opaque-function and insufficient-sample warnings to errors.
+
+The exit code is 0 for success, 1 for a finding that fails the check, 2 for a configuration or schema error, 3 for an unreadable input or location, and 4 for an internal error.
+
+Data Formats And Interfaces
+
+The command line has seven working commands.
+
+• build reads a manifest and writes the graph file.
+
+• check reads a graph file and writes a verdict, with optional report, SARIF, and DOT files.
+
+• diff compares two graph files and reports whether the second is a regression, in Markdown, JSON, or SARIF.
+
+• render writes the DOT drawing of a graph, where DOT is the plain-text language that graph drawing programs read.
+
+• explain prints one finding together with both nodes, the edge, the evidence, and any waivers.
+
+• schema prints one of the published JSON schemas.
+
+• waiver_audit lists every waiver and the days remaining before it ends, and it exits with 1 when a waiver has already expired.
+
+Five JSON schemas are published in the schemas folder, for the transform graph, the check report, the difference report, the manifest, and the tool configuration, and the program validates every graph, manifest, and configuration that it reads.
+
+The waiver list file and the sample data file have no schema.
+
+The SARIF output follows version 2.1.0 of the standard, so that findings can be shown as annotations in tools that read it, and each finding carries the manifest file and the line where the node was declared.
+
+The Completion document notes that this line number is found by searching the manifest text for the node identifier, and that it is zero when several nodes are written on one line.
+
+The environment variable TRANSFORM_PARITY_GRAPH_NOW can pin the clock to a fixed time written in the RFC 3339 format, the internet standard for writing a date and time as text, so that waiver results can be repeated exactly.
+
+Storage goes through a small adapter, so that a cloud adapter can replace the local filesystem without changing the decision logic.
+
+The local filesystem adapter is always built, and it writes files atomically.
+
+Three optional adapters serve gs://bucket/path, s3://bucket/path, and abfss://container@account.dfs.core.windows.net/path locations, and they are compiled only when the Cargo feature flag google_cloud, amazon_web_services, or microsoft_azure is turned on, so the default build gains no new dependency.
+
+A location is parsed once into a platform, a container, and an object path, and an empty path, a trailing slash, or a dotted segment such as two dots is refused.
+
+The adapters use the open source object_store crate, which finds credentials through each platform's standard search, so the decision logic never sees a credential, and every error is reduced to a short sentence that names the location and drops the text of the service.
+
+The adapter asks for the size of an object before downloading it, so that the input size ceiling is applied before a large object enters memory.
+
+Implementation
+
+Version 0.1.0 is one Rust crate with a library and a command-line program.
+
+Rust was chosen as the core language by the owner of the project, so that one core can hold all the decision logic.
+
+In this checkout the source folder holds 4,425 lines of Rust across 42 files, and the tests folder holds 2,582 lines of Rust across 12 files, counted by me with a line counting command.
+
+The dependencies are serde and serde_json for JSON, serde_yaml_ng for YAML, sha2 for SHA-256, and clap for the command line, with object_store and tokio as optional dependencies that exist only when a cloud feature is on, and with proptest, async-trait, and futures used only in development tests.
+
+The Refinement document records that the first library, serde_yaml, was marked by its author as no longer maintained, that it was replaced by serde_yaml_ng, the maintained continuation under MIT or Apache-2.0, and that the conformance outputs, the error messages, and the exit codes were identical before and after, with six new tests that pin the limits on input size, nesting depth, anchor expansion, and broken files.
+
+A later change added a small reader of my own, the strict_yaml module, through which every YAML text the tool reads now passes, and which refuses a document in which the same key appears twice in one mapping, at any depth and inside lists, with exit code two and a message that names the key, so that a repeated key in a manifest, a configuration file, or a waiver file can no longer silently keep only the last value.
+
+The plain key 1 and the quoted key "1" are treated as the same key, because the tool holds only text keys, and JSON manifests are refused the same way because they pass through the same reader, and a second small reader of my own, the repeated_json_key_checker module, walks every JSON graph file and every line of a JSON Lines sample file before the ordinary JSON reader parses it, and refuses a document in which one object holds the same key twice, at any depth and inside lists, with exit code two and a message that names the key and gives the line and column.
+
+The checker compares keys after decoding, so a key written plainly and the same key written with a unicode escape count as one key, and it lets malformed text through so that the ordinary parser still reports its own error, and it changes nothing for a document whose keys are distinct.
+
+Several small parts were written inside the tool so that results do not depend on a library version.
+
+These are the JSON schema validator, the time parser, a seeded sampling generator based on the splitmix64 recipe described by Steele, Lea, and Flood, and the 64-bit FNV-1a hash used by the hash_bucket operation.
+
+The release program file of the default build measured 2,488,024 bytes in my run.
+
+Every line of the code carries a plain-English comment with a Purpose clause above it, in the style the project calls English Readable Code, and I ran the project checker on every Rust file in the source and tests folders, including the new cloud files, and it reported zero violations.
+
+The project license is Apache-2.0.
+
+Testing Method
+
+The project uses both of the two classic schools of test-driven development, which is the practice of writing a failing test first and then the code that makes it pass.
+
+The Chicago school checks results using real collaborators and no stand-ins.
+
+It was used for the core logic: the operation catalog was checked against hand-computed values, and so were the canonical form, the ownership check, the equivalence resolution, the waiver rules, and the writers.
+
+The London school isolates one unit with hand-written fakes and checks the conversation between pieces.
+
+It was used at the boundaries.
+
+A fake storage records every read and write and can be made to fail, and the tests check that a failed read gives exit code 3 and writes nothing.
+
+A counting clock checks that the waiver audit asks the time, and a capture sink checks that logs go to the error stream and never into the results.
+
+In addition there are property tests, which generate many random inputs and check that a rule always holds.
+
+There are five, each running 48 random cases, and they check that shuffling nodes never changes the graph, that renaming a step never changes the hash, that normalizing twice equals normalizing once, that a node compared with itself always passes, and that sampling always gives unique ordered rows.
+
+Finally there is a conformance suite, which is a fixed set of example inputs together with the exact outputs expected for them.
+
+It has 16 cases, and each case folder holds a manifest, a sample file, a description, the expected graph, the expected report, and the expected exit code.
+
+One test replays every case through the real command line code and compares the files byte for byte, twice.
+
+The cases are clean_equal_recipes, comment_waiver_yaml, cycle, different_recipes_same_numbers, expired_waiver, exports_to_edge, income_divisor_mismatch, insufficient_sample, malformed_manifest, opaque_lenient, opaque_strict, planted_duplicate_without_sample, repeated_key_json_manifest, repeated_key_manifest, valid_waiver, and within_tolerance.
+
+The Demonstration document states a caution that this paper repeats: the expected outputs were produced by the program itself and then read and judged correct by the builder.
+
+They therefore guard against accidental change, and they are snapshots, not independent proof of correctness.
+
+Results And Measurements
+
+Every number in this section is marked as either measured by me while preparing this paper or quoted from the project documents.
+
+Test Counts
+
+I ran cargo test on the checkout, and 78 tests passed with none failed and none ignored, and I ran cargo test --all-features, and 86 tests passed with none failed and none ignored, and the emulator tests, which skip unless the environment variable EMULATOR_TESTS is set to 1, were not run for this version, although in the previous version, with 48 tests, they passed with the five emulator tests really talking to the emulators.
+
+By file the default counts were 12 in core_logic, 10 in core_graph, 8 in boundaries, 15 in yaml_safe_parsing, 5 in properties, 3 in location_parsing, 2 in command_outputs, 22 in repeated_json_keys, and 1 in conformance_replay, and these add up to 78.
+
+With all features on, boundaries has 7 tests because one test that is meant only for the default build is left out, and cloud_translation adds 4 tests, and emulator_storage adds 5 tests, and these add up to 86 in the current version.
+
+This matches the Completion document.
+
+The three cloud translation tests run the real command line code over simulated gs://, s3://, and abfss:// locations backed by an in-memory store, and the outputs for three conformance cases were byte-identical to the committed local files except for the recorded manifest location and the digest that quotes it.
+
+The three emulator tests, one for each platform, use the real adapter against an emulator, and each writes and reads back 3000 bytes holding every byte value, checks that exists answers true and false, checks that a missing object gives the storage error with exit code 3, checks that an object larger than the limit is refused, and runs the build and check commands on three conformance cases and compares the graph and report bytes with the committed local files, apart from the recorded manifest location and its digest.
+
+While testing the Google write, a new test found a defect in the emulator mode of the Google adapter: it turned off request signing but the client library still searched for credentials by asking the real Google metadata service addresses, so the adapter now sends an empty credential when an emulator address is set, and no real credential service is asked, and the behavior without an emulator address did not change.
+
+The emulators were moto 5.2.7, which has the Apache-2.0 licence, fake-gcs-server 1.56.1, which has a BSD-style licence, storage-testbench at commit 34353fb, which has the Apache-2.0 licence, and Azurite 3.38.0, which has the MIT licence, and all four listen only on the local computer, and the tests are skipped unless EMULATOR_TESTS is set to 1.
+
+The emulator tests led to one change, which is that the Google adapter now reads the standard variable STORAGE_EMULATOR_HOST, and they found no defect in the Amazon or Azure adapter.
+
+The Google emulator answers a write in the adapter's style with a bad request, which is a limit of the emulator and not a proven fault of the adapter, so for Google the input and the graph were uploaded through the emulator's own interface and the report was written to a local file.
+
+Azurite has only the blob service, so the Azure form was tested through the blob endpoint with its published development account.
+
+I also ran the release program by hand against the three emulators on the divisor mismatch example, and the check reports were byte-identical to the local report, with exit code 1 for all.
+
+A hand-written fake store showed that a read is exactly one size request followed by one download, and that an oversized object is refused with no download.
+
+These are small tests on one computer, run once, and they say nothing about other operating systems.
+
+A Worked Example
+
+The worked example is the committed case called income_divisor_mismatch.
+
+It describes a made-up churn pipeline, where churn means a customer leaving, with four nodes.
+
+The training side, owned by data_team and living in the TensorFlow input pipeline tier, scales income with the operation scale_to_z_score using the sample divisor, which divides by the count of rows minus one.
+
+The serving side, owned by platform_team and living in the serving graph tier, uses the same operation with the population divisor, which divides by the count of rows.
+
+Both nodes write the canonical identifier income_scaled.
+
+A second pair of nodes buckets age with identical boundaries of 30, 45, and 60, written with different step names, and it is the clean case.
+
+The sample file holds 200 rows of age and income, generated with a fixed seed by the project builder, and the manifest sets the sampling seed to 7.
+
+I ran the following two commands.
+
+transform_parity_graph build --manifest conformance/income_divisor_mismatch/manifest.json --output out/graph.json
+
+transform_parity_graph check --graph out/graph.json --strict --report_output out/report.json --sarif_output out/report.sarif --dot_output out/graph.dot
+
+The build command printed that it built a graph with 4 nodes and 2 edges, and gave a digest, which in my run began 036ea0bd.
+
+The check command printed the following, with the long messages shortened here to their opening words.
+
+verdict: fail
+
+errors: 3, warnings: 0, notes: 0
+
+error numeric_mismatch:serving_income_scaler+training_income_scaler:income_scaled: serving_income_scaler (tier serving_graph, owner platform_team) and training_income_scaler (tier tensorflow_input_pipeline, owner data_team) give different numbers for income_scaled: the two nodes differ by up to 0.004350750223927502 on 200 sample rows, more than the tolerance allows
+
+The other two errors had the rules undeclared_shared_output and unverified_duplicate for the same pair.
+
+The exit code was 1.
+
+In the report file, the age pair is recorded as an assertion with evaluation mode static_intermediate_representation and status pass, because the fingerprints were equal and no sample was needed.
+
+The income pair is recorded with evaluation mode shadow_evaluation, sample count 200, random seed 7, and status fail, with the absolute tolerance 1e-12 and the relative tolerance 1e-9 of a 64-bit type.
+
+In the DOT drawing, the age edge is drawn with a solid line and the income edge with a dashed line, both labeled duplicates_feature.
+
+The program printed three errors for one bad pair because three different rules fire.
+
+The Refinement document calls this noisy and lists merging them as an open question for the owner.
+
+Related Scenarios I Ran
+
+I also ran other committed cases and checked the exit codes.
+
+The exit codes below were taken directly from the commands.
+
+• The valid_waiver case gave verdict pass with 3 notes and exit code 0.
+
+• The expired_waiver case gave verdict fail with 4 errors, one of them expired_waiver, with the clock pinned to 2026-12-23T12:00:00Z.
+
+• The opaque_lenient case gave verdict pass with 1 warning, and the same graph checked with the strict flag gave verdict fail with 1 error.
+
+• The different_recipes_same_numbers case gave verdict pass with no findings, which shows that a shadow evaluation can accept two recipes that look different.
+
+• The cycle case printed the message cycle_detected and exited with 2.
+
+• The diff command comparing the clean graph with the broken graph printed a Markdown summary headed Transform Parity Graph difference, with the line Regression: yes, and exited with 1.
+
+I also built every one of the 14 conformance manifests that existed at that time and checked each graph with the strict flag, and the exit code matched the expected_exit_code.txt file in 13 cases, with 1 for income_divisor_mismatch, expired_waiver, insufficient_sample, opaque_strict, and planted_duplicate_without_sample, and 2 for cycle and malformed_manifest at the build step.
+
+The one difference was opaque_lenient, whose expected exit code of 0 is for a check without the strict flag, and my strict check gave 1, as it should.
+
+Repeatability
+
+I built the graph for income_divisor_mismatch twice and compared the two graph files with the cmp command, and they were identical.
+
+I also wrote the check report twice and the two report files were identical.
+
+This is a repeat on one computer only.
+
+The success measure that asks for identical output on four platform types was not tested, and it cannot be claimed.
+
+Timing
+
+A single timing of the build command followed by the check command on the worked example took about 0.005 seconds of wall clock time on this machine in my one run.
+
+That is a single timing of a very small input, and it is not a benchmark.
+
+The Refinement and Completion documents report larger runs by the project builder, and I did not repeat them.
+
+They report that on a laptop with an Intel Core i7-12700H processor, 20 logical cores, and 31 gibibytes of memory, building a generated graph of 10,000 nodes and 10,475 edges took 0.48 to 0.64 seconds in three runs, a static check of it took 0.30 to 0.43 seconds, and a shadow evaluation of one pair on 100,000 rows took 0.07 to 0.10 seconds.
+
+The reported peak memory was about 138, 91, and 81 megabytes for those three runs.
+
+These were single manual runs and not a repeatable benchmark suite, and the machine is not the four-core laptop named in the Specification, so the figures are indications only.
+
+The Refinement document also records that a first build of the 10,000 node graph took 6.3 seconds and missed its five second target until two defects were fixed, a cycle search that scanned every edge for every node and a line locator that searched the whole manifest once per node.
+
+Limitations And What Is Not Built
+
+This release is an early, honest first version.
+
+The list below follows the Completion document.
+
+What Is Not Built
+
+• The secret store adapters for the three clouds are NOT BUILT, and a list operation on storage is NOT BUILT, and the form abfss://container/path with the account taken from the environment is NOT BUILT.
+
+• The storage adapters for gs://, s3://, and abfss:// locations are built and were tested against local emulators, but have never been run against a real cloud, and the Google write was tested only against the storage-testbench emulator and not against real Google, and a default build refuses such a location with exit code 3 and names the feature to turn on.
+
+• The serve command and the REST interface, which is a standard way for programs to call a service over the web, are NOT BUILT, and the command says so with exit code 2.
+
+• The importers for tf.transform metadata, SavedModel, ONNX, Airflow, Beam, scikit-learn, dbt, and Spark are NOT BUILT, and a manifest that lists imports is refused with exit code 2.
+
+• The input of precomputed fingerprints, the signing of a graph with the Ed25519 signature scheme, the counters export, and the timing of each phase are NOT BUILT.
+
+• The thin libraries for Python, Java, JavaScript or TypeScript, Go, and C Sharp are NOT BUILT.
+
+• Fuzzing, which feeds a program random malformed input to find crashes, was not run, and a mechanical checker of whole-word names was not built, so naming was checked by reading and by searching for short names.
+
+• No formal security review was done, although the tool reads no secret.
+
+Platforms
+
+• Open source software on the user's own machine: built and tested on one Linux computer only.
+
+• Google Cloud Platform: the storage adapter is built and was tested against the free open source emulators fake-gcs-server 1.56.1, which refuses the write style of the adapter, and Google's storage-testbench, which accepted the write when a forwarder added two missing reply headers, and neither checks credentials, the real-cloud tests were NOT RUN, and it is untested against the real cloud.
+
+• Amazon Web Services: the storage adapter is built and was tested against the free open source emulator moto 5.2.7, where the emulator does not check request signatures, the real-cloud tests were NOT RUN, and it is untested against the real cloud.
+
+• Microsoft Azure: the storage adapter is built and was tested against the free open source emulator Azurite 3.38.0, where the emulator offers only the blob endpoint and not the dfs endpoint, the real-cloud tests were NOT RUN, and it is untested against the real cloud.
+
+The default program is plain and uses no vendor library, so it may run inside any of the three clouds, but that is a hope and not a test result, and the credential search of the optional adapters, the request signing of the Amazon and Google adapters, and their behavior on a real network were not exercised, because the emulators do not check them.
+
+A platform is marked supported only after its tests pass on that platform.
+
+Known Limits Of The Method
+
+• A passing result means agreement on the sample rows within the tolerance, and it is not a proof for all data.
+
+• Shadow evaluation covers only 11 operations, and each operation reads exactly one column, so operations that combine columns are not in the first catalog.
+
+• Steps must be listed so that a step comes after the steps it reads, or the evaluation reports a missing column.
+
+• A state asset, such as a vocabulary file, is part of the fingerprint by its location, but the file is never read, so a vocabulary must be written inside the parameters in order to be evaluated.
+
+• The default tolerances were not tuned on real pipelines.
+
+• The worked example and every conformance case are small and made up, and no large real pipeline was studied.
+
+• The test cases were created by the builder, so the claims here are about the tool behaving as designed on those cases, not about how often it would find real skew in the field.
+
+• The tool compares recipes and sample numbers, and it does not watch live data and does not run any pipeline.
+
+Items For The Owner To Review
+
+The Refinement document lists decisions made where the specification was silent or in tension.
+
+• Whether to run the cloud storage adapters against a real bucket on each cloud, and whether to accept the abfss form without the account host.
+
+• Whether the three findings for one failing pair should be merged.
+
+• Whether the message for a repeat at the top level of a YAML document should also give a line and column, because the YAML library gives none there, while the refusals of JSON graph files and sample lines always do.
+
+• How the default tolerances should be chosen after measuring real differences.
+
+• Whether the opaque-function default should differ for the streaming tier.
+
+• Which sample file formats should follow the two that exist now.
+
+The Completion document also says that not every Must have requirement is met, so the first release is not complete against its own definition of done.
+
+Reproducing The Results
+
+You need the Rust toolchain, which includes the cargo build tool, and a clone of the repository.
+
+Run the following from the repository folder.
+
+cargo build --release
+
+cargo test
+
+The test command should report 78 passed tests in total across nine test files, and cargo test --all-features should report 86 passed tests, five of which print a skip note unless the emulators are running and EMULATOR_TESTS is set to 1.
+
+Then run the worked example with the clock pinned.
+
+export TRANSFORM_PARITY_GRAPH_NOW=2026-12-23T12:00:00Z
+
+mkdir -p out
+
+target/release/transform_parity_graph build --manifest conformance/income_divisor_mismatch/manifest.json --output out/graph.json
+
+target/release/transform_parity_graph check --graph out/graph.json --strict --report_output out/report.json --sarif_output out/report.sarif --dot_output out/graph.dot
+
+echo $?
+
+The last command should print 1.
+
+To see the clean case and the comparison, run the following.
+
+target/release/transform_parity_graph build --manifest conformance/clean_equal_recipes/manifest.json --output out/clean.json
+
+target/release/transform_parity_graph diff --base out/clean.json --head out/graph.json
+
+To see the schemas and a waiver audit, run the following.
+
+target/release/transform_parity_graph schema --name check_report
+
+target/release/transform_parity_graph waiver_audit --graph out/graph.json --within_days 30
+
+Conclusion
+
+Transform Parity Graph version 0.1.0 with its optional cloud storage adapters, tested against local emulators, is a small, working first step toward catching training-serving skew before a model ships.
+
+It maps the transformations of a pipeline into one graph, finds duplicates across tiers, and decides agreement by fingerprint first and by a seeded sample run second.
+
+It refuses to call something safe when it cannot see inside it, it makes every exception expire, and it explains each finding with the nodes, the owners, and the numbers.
+
+The evidence is modest and is described as it is.
+
+There are 78 passing tests in the default build and 86 with all features, 16 conformance snapshots, one worked example on a made-up pipeline, and byte-identical repeat runs, all on one Linux computer.
+
+The web service, the importers, the secret store adapters, and the libraries for other languages are not built, and the cloud storage adapters are built and emulator-tested but were never run against a real cloud, and no test was made on another operating system.
+
+The next steps are to run the storage adapters against a real bucket on each cloud, to build the importers and the first thin library, and to tune the default tolerances on real pipelines.
+
+References
+
+• Sculley, D. and colleagues. Hidden Technical Debt in Machine Learning Systems. Advances in Neural Information Processing Systems, 2015.
+
+• National Institute of Standards and Technology. Secure Hash Standard, which specifies SHA-256.
+
+• OASIS. Static Analysis Results Interchange Format (SARIF) Version 2.1.0.
+
+• Steele, G., Lea, D., and Flood, C. Fast Splittable Pseudorandom Number Generators. 2014.
+
+• Klyne, G. and Newman, C. Date and Time on the Internet: Timestamps. RFC 3339, 2002.
+
+• The Apache Software Foundation. Apache License, Version 2.0.
+
+Copyright (C) 2026 by D. R. Dison (LinkedIn) All rights reserved. No part of this work may be reproduced, stored in a retrieval system, or transmitted in any form or by any means, electronic, mechanical, photocopying, recording, or otherwise, without the prior written permission of the publisher, D. R. Dison, except as provided by U.S. Copyright Law or for the use of brief quotations in a review. Acknowledgment: This work was produced with the aid of various technological tools, including Work Processing Tools (WPT), Desktop Publishing Tools (DPT), Image Processing Tools (IPT), and Artificial Intelligence Tools (AIT).
