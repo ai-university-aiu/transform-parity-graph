@@ -1,7 +1,9 @@
 // Import reference counting - Purpose: Share the opened store
 use std::sync::Arc;
 // Import the Google store builder and the store trait - Purpose: Build the Google client from the standard environment
-use object_store::{gcp::GoogleCloudStorageBuilder, ObjectStore};
+use object_store::gcp::{GcpCredential, GoogleCloudStorageBuilder};
+// Import the client options, static credential provider, and store trait - Purpose: Allow plain http and send an empty credential so no real credential service is ever asked
+use object_store::{ClientOptions, ObjectStore, StaticCredentialProvider};
 // Import the error types - Purpose: Report a store that cannot be opened
 use crate::error_model::{error_model_new, ErrorKind, ToolResult};
 // Import the parsed location - Purpose: Read the bucket name
@@ -26,8 +28,8 @@ pub fn google_cloud_storage_open(parsed: &ParsedLocation) -> ToolResult<Arc<dyn 
     let mut builder: GoogleCloudStorageBuilder = GoogleCloudStorageBuilder::from_env().with_bucket_name(&parsed.container);
     // Conditional block: If an emulator host is named, then point the builder at it without signing - Purpose: Let tests use a local look-alike that has no credentials
     if let Some(endpoint) = google_cloud_storage_endpoint() {
-        // Point the builder at the emulator and skip request signing - Purpose: The emulator accepts anonymous requests and no secret is needed
-        builder = builder.with_base_url(&endpoint).with_skip_signature(true);
+        // Point the builder at the emulator with an empty credential and plain http allowed - Purpose: The emulator needs no secret, and the platform credential search (which would ask a real metadata service) is never started
+        builder = builder.with_base_url(&endpoint).with_credentials(Arc::new(StaticCredentialProvider::new(GcpCredential { bearer: String::new() }))).with_client_options(ClientOptions::new().with_allow_http(true));
     }
     // Build the store and map the result - Purpose: Name the location but never print the underlying error, which could hold settings
     builder.build().map(|store| Arc::new(store) as Arc<dyn ObjectStore>).map_err(|_| error_model_new(ErrorKind::StorageError, &format!("cannot open Google Cloud bucket {}: credentials or settings are missing or invalid", parsed.container)))
